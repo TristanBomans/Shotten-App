@@ -447,10 +447,10 @@ interface ResponsePickerProps {
 }
 
 /**
- * Attendance choice for match pages, docked at the bottom of the page in
- * thumb reach (a glass panel floating over the content, like the stats
- * switch). The pill moves with the liquid-glass lens. No pill until the
- * player answers; the unanswered state is gently emphasised instead.
+ * Attendance choice for match pages: one floating glass pill at the bottom
+ * of the page in thumb reach, aligned with the content column. The pill moves
+ * with the liquid-glass lens. No pill until the player answers; the
+ * unanswered state gets an accent ring and an "Are you coming?" prompt.
  * Match cards keep the compact ResponseControl.
  */
 export function ResponsePicker({ status, updating, onSelect, highlight = false, note }: ResponsePickerProps) {
@@ -459,12 +459,13 @@ export function ResponsePicker({ status, updating, onSelect, highlight = false, 
 
     return (
         <section className="resp-dock" aria-label="Your response">
-            <div className="resp-dock-panel">
-            <div className="resp-dock-label">
-                <span>Your response</span>
-                {unanswered && <span style={{ color: 'var(--accent)' }}>Answer needed</span>}
-                {!unanswered && note}
-            </div>
+            {unanswered ? (
+                <div className="resp-dock-meta" data-attention>
+                    Are you coming?
+                </div>
+            ) : note ? (
+                <div className="resp-dock-meta">{note}</div>
+            ) : null}
             <SegmentedControl
                 variant="choice"
                 size="lg"
@@ -492,7 +493,6 @@ export function ResponsePicker({ status, updating, onSelect, highlight = false, 
                     ),
                 }))}
             />
-            </div>
         </section>
     );
 }

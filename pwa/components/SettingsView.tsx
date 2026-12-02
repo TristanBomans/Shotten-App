@@ -214,6 +214,7 @@ export default function SettingsView({
         // Update meta theme-color
         const themeColors: Record<string, string> = {
             oled: '#000000',
+            gray: '#161616',
             white: '#f2f2f6',
         };
         const meta = document.querySelector('meta[name="theme-color"]');
@@ -472,6 +473,7 @@ export default function SettingsView({
                 <div className="list-section" role="listbox" aria-label="Theme">
                     {([
                         { id: 'oled', label: 'OLED Black', description: 'Pure black for OLED displays', swatch: '#000000', swatchBorder: 'rgba(255,255,255,0.2)' },
+                        { id: 'gray', label: 'Legacy Gray', description: 'Soft dark gray, from T3 Code', swatch: '#161616', swatchBorder: 'rgba(255,255,255,0.2)' },
                         { id: 'white', label: 'White', description: 'Clean light theme', swatch: '#ffffff', swatchBorder: 'rgba(0,0,0,0.2)' },
                     ] as const).map((option) => (
                         <button

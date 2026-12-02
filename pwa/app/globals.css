@@ -1,8 +1,10 @@
 /* ==========================================================================
    SHOTTEN — Control-surface design system
    Dark-first, near-black chrome, hairline separators, DM Sans.
-   Two themes share one token contract: [data-theme="oled"] and
-   [data-theme="white"].
+   Three themes share one token contract: [data-theme="oled"],
+   [data-theme="gray"] (T3 Code Legacy Gray) and [data-theme="white"].
+   Gray is dark: anything it doesn't override falls back to the :root
+   (oled) tokens.
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -60,6 +62,42 @@
   --shadow-overlay: 0 12px 48px rgba(0, 0, 0, 0.55);
 
   --ambient: none;
+}
+
+/* T3 Code Legacy Gray: neutral dark gray, solid hairlines, T3 blue */
+[data-theme='gray'] {
+  --bg-screen: #161616;
+  --bg-panel: #1b1b1b;
+  --bg-panel-raised: #202020;
+  --bg-inset: #121212;
+  --bg-subtle: rgba(255, 255, 255, 0.04);
+  --bg-subtle-strong: rgba(255, 255, 255, 0.08);
+  --bg-header: rgba(22, 22, 22, 0.92);
+  --bg-sheet: #1b1b1b;
+  --bg-backdrop: rgba(0, 0, 0, 0.55);
+
+  --border-hairline: #242424;
+  --border-subtle: #1f1f1f;
+  --border-strong: #303030;
+  --separator: #242424;
+
+  --text-1: #f5f5f5;
+  --text-2: #a3a3a3;
+  --text-3: #818181;
+  --text-inverse: #161616;
+
+  --primary: #f5f5f5;
+  --primary-foreground: #161616;
+
+  --accent: #376cf0;
+  --accent-rgb: 55 108 240;
+
+  --warn: #f59e0b;
+  --warn-rgb: 245 158 11;
+  --no: #fb414a;
+  --no-rgb: 251 65 74;
+
+  --switch-off: #292929;
 }
 
 [data-theme='white'] {
@@ -830,49 +868,85 @@ button {
   will-change: transform, opacity, filter;
 }
 
-/* Match page response picker, docked over the bottom of the page (thumb
-   reach). The panes get extra bottom padding so nothing hides under it. */
+/* Match page response picker: one floating glass pill over the bottom of
+   the page (thumb reach), on a soft fade so the list doesn't hard-cut under
+   it. On desktop it sits in the content column, like the rest of the page.
+   The panes get extra bottom padding so nothing hides under it. */
 .resp-dock {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 5;
-  padding: 0 var(--screen-x) calc(var(--safe-bottom) + var(--sp-3));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-6) var(--screen-x) calc(var(--safe-bottom) + var(--sp-3));
+  background: linear-gradient(180deg, transparent, var(--bg-screen) 70%);
   pointer-events: none;
 }
 
-.resp-dock-panel {
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: 6px;
-  border-radius: 28px;
-  background: var(--bg-header);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid var(--border-hairline);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+@media (min-width: 1024px) {
+  .resp-dock {
+    right: auto;
+    width: min(var(--col-w), 100%);
+    padding-bottom: var(--sp-6);
+  }
+}
+
+.resp-dock > * {
   pointer-events: auto;
 }
 
-.resp-dock-label {
+.resp-dock-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--sp-2);
-  padding: 2px 12px 6px;
   font-size: var(--fs-3xs);
   font-weight: 500;
-  color: var(--text-3);
+  color: var(--text-2);
+}
+
+.resp-dock-meta[data-attention] {
+  color: var(--accent);
+}
+
+.resp-dock .resp-picker {
+  width: 100%;
+  max-width: var(--content-max);
+  height: 52px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--bg-panel) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: inset 0 0 0 1px var(--border-hairline), 0 8px 24px rgb(0 0 0 / 0.28);
+}
+
+.resp-dock .resp-picker .seg-thumb,
+.resp-dock .resp-picker .seg-lens {
+  top: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px) / var(--seg-count));
+  left: calc(4px + (100% - 8px) * var(--seg-index) / var(--seg-count));
+}
+
+.resp-dock .resp-picker[data-tracking] .seg-thumb,
+.resp-dock .resp-picker[data-tracking] .seg-lens {
+  left: calc(4px + (100% - 8px) * var(--live-pos) / var(--seg-count));
+}
+
+.resp-dock .resp-picker .seg-item {
+  font-size: var(--fs-sm);
 }
 
 .flow-page[data-has-dock] .flow-body-inner {
-  padding-bottom: calc(var(--safe-bottom) + var(--sp-8) + 92px);
+  padding-bottom: calc(var(--safe-bottom) + var(--sp-8) + 96px);
 }
 
 /* Unanswered: a quiet accent ring so it reads as "answer needed" */
 .resp-picker[data-empty] {
-  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.35);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45), 0 8px 24px rgb(0 0 0 / 0.28);
 }
 
 .resp-picker[data-empty] .seg-item {
@@ -1701,6 +1775,10 @@ button {
   --menu-glass-spec: rgb(255 255 255 / 0.45);
 }
 
+[data-theme='gray'] {
+  --menu-glass-bg: rgb(32 32 32 / 0.8);
+}
+
 [data-theme='white'] {
   --menu-glass-bg: rgb(255 255 255 / 0.78);
   --menu-glass-edge: inset 0 0 0 0.5px rgb(0 0 0 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.9);
@@ -1832,7 +1910,8 @@ button {
   text-align: left;
 }
 
-[data-theme='oled'] .date-field {
+[data-theme='oled'] .date-field,
+[data-theme='gray'] .date-field {
   color-scheme: dark;
 }
 
