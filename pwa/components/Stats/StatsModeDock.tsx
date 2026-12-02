@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { hapticPatterns } from '@/lib/haptic';
 import { SegmentedControl } from '../ui/controls';
@@ -31,7 +31,9 @@ const toFrame = (b: Box, offset?: number): Keyframe => ({
  * Attendance/Goals switch, docked just above the tab bar in thumb reach.
  * When the stats page becomes current, a liquid blob rises from behind the
  * Leaderboard tab, stretches up into a column and widens into the switch;
- * leaving pours it back down into the tab. On desktop (no tab bar) it simply
+ * leaving pours it back down into the tab. A small tail under the switch
+ * points at the tab, so it reads as coming from it. On desktop (no tab bar)
+ * it simply
  * pops up from below.
  */
 export default function StatsModeDock({ mode, onModeChange, active }: StatsModeDockProps) {
@@ -41,13 +43,33 @@ export default function StatsModeDock({ mode, onModeChange, active }: StatsModeD
     const [present, setPresent] = useState(active);
     if (active && !present) setPresent(true);
 
+    // Aim the tail at the Leaderboard tab (hidden when there is no tab bar).
+    useEffect(() => {
+        const root = rootRef.current;
+        if (!root || !present) return;
+        const place = () => {
+            const tab = document.querySelector<HTMLElement>('.tabbar-item[data-tab="stats"]')?.getBoundingClientRect();
+            if (!tab || tab.width === 0) {
+                root.style.removeProperty('--tail-x');
+                return;
+            }
+            root.style.setProperty('--tail-x', `${tab.left + tab.width / 2 - root.getBoundingClientRect().left}px`);
+        };
+        place();
+        window.addEventListener('resize', place);
+        return () => window.removeEventListener('resize', place);
+    }, [present]);
+
     useLayoutEffect(() => {
         const root = rootRef.current;
         const blob = blobRef.current;
-        const pill = root?.querySelector<HTMLElement>('.seg');
-        if (!root || !blob || !pill || !present) return;
+        const seg = root?.querySelector<HTMLElement>('.seg');
+        const tail = root?.querySelector<HTMLElement>('.stats-dock-tail');
+        if (!root || !blob || !seg || !tail || !present) return;
+        const pill = seg;
 
         pill.getAnimations().forEach(a => a.cancel());
+        tail.getAnimations().forEach(a => a.cancel());
         blob.getAnimations().forEach(a => a.cancel());
 
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -60,6 +82,8 @@ export default function StatsModeDock({ mode, onModeChange, active }: StatsModeD
         const play = (el: HTMLElement, frames: Keyframe[], opts: KeyframeAnimationOptions) => {
             const a = el.animate(frames, opts);
             running.push(a);
+            // The tail fades along with the switch.
+            if (el === pill) running.push(tail.animate(frames.map(({ opacity }) => ({ opacity })), opts));
             return a;
         };
 
@@ -124,6 +148,10 @@ export default function StatsModeDock({ mode, onModeChange, active }: StatsModeD
     return createPortal(
         <div ref={rootRef} className="stats-mode-dock">
             <div ref={blobRef} className="stats-dock-blob" aria-hidden />
+            <svg className="stats-dock-tail" width="16" height="7" viewBox="0 0 16 7" aria-hidden>
+                <path className="stats-dock-tail-fill" d="M0 0 H16 L9.4 6.1 Q8 7.3 6.6 6.1 Z" />
+                <path className="stats-dock-tail-edge" d="M0 0.5 L6.6 6.1 Q8 7.3 9.4 6.1 L16 0.5" />
+            </svg>
             <SegmentedControl<StatsMode>
                 aria-label="Leaderboard"
                 appearance="glass"

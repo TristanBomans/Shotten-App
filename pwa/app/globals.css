@@ -1492,6 +1492,30 @@ button {
   pointer-events: none;
 }
 
+/* Tail under the switch, pointing at the Leaderboard tab bubble */
+.stats-dock-tail {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: var(--tail-x, 50%);
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.stats-mode-dock:not([style*='--tail-x']) .stats-dock-tail {
+  display: none;
+}
+
+.stats-dock-tail-fill {
+  fill: var(--bg-header);
+}
+
+.stats-dock-tail-edge {
+  fill: none;
+  stroke: var(--border-hairline);
+  stroke-width: 1;
+}
+
 /* Room for the dock under the last row */
 .stats-screen[data-has-dock] {
   padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--sp-6) + 52px);
