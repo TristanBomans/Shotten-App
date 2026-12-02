@@ -10,7 +10,7 @@ import { formatMatchDate, formatTimeSafe } from '@/lib/dateUtils';
 import type { Match } from '@/lib/mockData';
 import type { RosterPlayer, StatusGroup } from '../../MatchBoard/types';
 import { useOpponentTeamData } from './useOpponentTeamData';
-import { ResponsePicker, SegmentedControl } from '../../ui/controls';
+import { ForfaitNotice, ResponsePicker, SegmentedControl } from '../../ui/controls';
 import GlassMenu from '../../ui/GlassMenu';
 import { pageZIndex, useBackClose, useNavLevel } from '@/lib/navHistory';
 import type { AttendanceStatus } from '../../MatchBoard/types';
@@ -339,12 +339,7 @@ export default function MatchPage({
                                 {isFinished && (
                                     <MotmVoteSection match={match} roster={roster} currentPlayerId={currentPlayerId} />
                                 )}
-                                                                {match.forfait ? (
-                                    <div className="panel" style={{ padding: '12px 14px', marginBottom: 'var(--sp-5)', display: 'flex', alignItems: 'center', gap: 10 }}>
-                                        <span className="forfait-badge">Forfait</span>
-                                        <span className="t-caption">This match will not be played.</span>
-                                    </div>
-                                ) : null}
+                                {match.forfait && <ForfaitNotice finished={isFinished} />}
                                 <SquadView statusGroups={statusGroups} currentPlayerId={currentPlayerId} onOpenPlayer={onOpenPlayer} />
                             </div>
                         </div>

@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { ChevronRight, ExternalLink } from 'lucide-react';
+import { ChevronRight, ExternalLink, Flag, MoreHorizontal } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/config';
 import { formatDateSafe, formatTimeSafe } from '@/lib/dateUtils';
 import { hapticPatterns } from '@/lib/haptic';
+import { pageZIndex, useBackClose, useNavLevel } from '@/lib/navHistory';
 import type { LzvLineupPlayer, LzvMatchDetailResponse } from '@/lib/supabase';
 import FlowPage from '../ui/FlowPage';
+import GlassMenu from '../ui/GlassMenu';
 import { ListSection } from '../ui/ListSection';
 import { EmptyState } from '../ui/controls';
 import { MatchScoreboard } from '../MatchBoard/MatchResult';
@@ -23,6 +25,12 @@ interface LzvMatchDetailPageProps {
     children?: ReactNode;
     /** Opens an LZV team's page in-app (adds a link under each lineup). */
     onOpenTeam?: (lzvTeamId: number) => void;
+    /** Captain tool for our own matches: mark a played match as forfait (or undo it). */
+    forfaitAction?: {
+        forfait: boolean;
+        busy?: boolean;
+        onToggle: () => void;
+    };
 }
 
 type LoadState =
@@ -52,8 +60,12 @@ export default function LzvMatchDetailPage({
     fallbackTitle = 'Match',
     children,
     onOpenTeam,
+    forfaitAction,
 }: LzvMatchDetailPageProps) {
     const [state, setState] = useState<LoadState>({ status: 'loading' });
+    const [showMenu, setShowMenu] = useState(false);
+    const zBase = pageZIndex(useNavLevel());
+    useBackClose(open && showMenu, () => setShowMenu(false));
 
     useEffect(() => {
         if (!open || resultId === null) return;
@@ -96,7 +108,20 @@ export default function LzvMatchDetailPage({
                 hapticPatterns.tap();
                 onClose();
             }}
-            headerActions={resultId !== null && (
+            headerActions={forfaitAction ? (
+                <button
+                    className="icon-action press"
+                    onClick={() => {
+                        hapticPatterns.tap();
+                        setShowMenu(prev => !prev);
+                    }}
+                    aria-label="More"
+                    aria-expanded={showMenu}
+                    style={showMenu ? { background: 'var(--bg-subtle-strong)', color: 'var(--text-1)' } : undefined}
+                >
+                    <MoreHorizontal size={17} />
+                </button>
+            ) : resultId !== null && (
                 <button
                     className="icon-action press"
                     onClick={() => {
@@ -129,6 +154,48 @@ export default function LzvMatchDetailPage({
                 <MatchDetailBody detail={detail} perspectiveTeamId={perspectiveTeamId} onOpenTeam={onOpenTeam}>
                     {children}
                 </MatchDetailBody>
+            )}
+
+            {forfaitAction && (
+                <GlassMenu open={showMenu} zIndex={zBase + 4} onDismiss={() => setShowMenu(false)}>
+                    {resultId !== null && (
+                        <button
+                            className="menu-item"
+                            onClick={() => {
+                                hapticPatterns.tap();
+                                window.open(`https://www.lzvcup.be/results/detail/${resultId}`, '_blank');
+                                setShowMenu(false);
+                            }}
+                        >
+                            <ExternalLink size={16} style={{ color: 'var(--text-2)' }} />
+                            Open on LZV Cup
+                        </button>
+                    )}
+                    <div
+                        className="t-caption"
+                        role="presentation"
+                        style={{
+                            padding: '8px var(--sp-3) 4px',
+                            borderTop: resultId !== null ? '1px solid var(--separator)' : undefined,
+                            marginTop: resultId !== null ? 4 : 0,
+                        }}
+                    >
+                        Captain
+                    </div>
+                    <button
+                        className="menu-item"
+                        disabled={forfaitAction.busy}
+                        onClick={() => {
+                            hapticPatterns.tap();
+                            setShowMenu(false);
+                            forfaitAction.onToggle();
+                        }}
+                        style={forfaitAction.forfait ? undefined : { color: 'var(--no)' }}
+                    >
+                        <Flag size={16} style={{ color: forfaitAction.forfait ? 'var(--text-2)' : 'var(--no)' }} />
+                        {forfaitAction.forfait ? 'Undo forfait' : 'Mark as forfait'}
+                    </button>
+                </GlassMenu>
             )}
         </FlowPage>
     );

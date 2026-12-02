@@ -610,3 +610,15 @@ export function Avatar({ name, size = 'sm', highlight = false }: AvatarProps) {
         </span>
     );
 }
+
+/* ------------------------------------------------------------------ */
+
+/** Banner on a match page that the captain marked as forfait. */
+export function ForfaitNotice({ finished = false }: { finished?: boolean }) {
+    return (
+        <div className="panel" style={{ padding: '12px 14px', marginBottom: 'var(--sp-5)', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="forfait-badge">Forfait</span>
+            <span className="t-caption">{finished ? 'This match was not played.' : 'This match will not be played.'}</span>
+        </div>
+    );
+}
