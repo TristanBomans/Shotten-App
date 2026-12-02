@@ -98,6 +98,7 @@ export default function AppNav({ currentView, onNavigate, isHidden = false }: Ap
                         key={id}
                         type="button"
                         className="tabbar-item"
+                        data-tab={id}
                         aria-current={activeView === id ? 'page' : undefined}
                         aria-label={hasUnread(id) ? `${label}, new release notes` : label}
                         title={label}

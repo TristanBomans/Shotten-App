@@ -14,6 +14,7 @@ import LzvMatchDetailPage from './Pages/LzvMatchDetailPage';
 import RespondAsPlayerPage from './Pages/RespondAsPlayerPage';
 import { buildRoster } from './MatchBoard/roster';
 import MotmVoteSection from './Motm/MotmVoteSection';
+import { ForfaitNotice } from './ui/controls';
 import type { AttendanceStatus } from './MatchBoard/types';
 
 interface Slot {
@@ -145,6 +146,21 @@ function MatchStackPage({
     const isFinished = isMatchFinished(dateObj);
     const lzvResultId = isFinished ? match.result?.resultId ?? null : null;
 
+    const handleToggleForfait = async () => {
+        setForfaitBusy(true);
+        try {
+            await setMatchForfait(match.id, !match.forfait);
+            hapticPatterns.success();
+            // Dashboard refreshes matches silently on this event.
+            window.dispatchEvent(new CustomEvent('attendanceUpdated', { detail: { matchId: match.id } }));
+        } catch (error) {
+            console.error('Failed to toggle forfait:', error);
+            hapticPatterns.error();
+        } finally {
+            setForfaitBusy(false);
+        }
+    };
+
     if (lzvResultId !== null) {
         return (
             <LzvMatchDetailPage
@@ -154,7 +170,9 @@ function MatchStackPage({
                 open={slot.open}
                 onClose={close}
                 onOpenTeam={(teamId) => push({ kind: 'team', id: teamId.toString() })}
+                forfaitAction={{ forfait: match.forfait === true, busy: forfaitBusy, onToggle: handleToggleForfait }}
             >
+                {match.forfait && <ForfaitNotice finished />}
                 <MotmVoteSection match={match} roster={roster} currentPlayerId={playerId} />
             </LzvMatchDetailPage>
         );
@@ -169,21 +187,6 @@ function MatchStackPage({
             });
         } catch {
             hapticPatterns.error();
-        }
-    };
-
-    const handleToggleForfait = async () => {
-        setForfaitBusy(true);
-        try {
-            await setMatchForfait(match.id, !match.forfait);
-            hapticPatterns.success();
-            // Dashboard refreshes matches silently on this event.
-            window.dispatchEvent(new CustomEvent('attendanceUpdated', { detail: { matchId: match.id } }));
-        } catch (error) {
-            console.error('Failed to toggle forfait:', error);
-            hapticPatterns.error();
-        } finally {
-            setForfaitBusy(false);
         }
     };
 

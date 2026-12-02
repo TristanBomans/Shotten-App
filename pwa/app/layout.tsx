@@ -54,6 +54,7 @@ export default function RootLayout({
                                 document.documentElement.setAttribute('data-theme', theme);
                                 const themeColors = {
                                     oled: '#000000',
+                                    gray: '#161616',
                                     white: '#f2f2f6'
                                 };
                                 const meta = document.querySelector('meta[name="theme-color"]');

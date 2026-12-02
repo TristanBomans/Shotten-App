@@ -1,8 +1,8 @@
 'use client';
 
-import { Goal, Crown } from 'lucide-react';
+import { Goal } from 'lucide-react';
 import { hapticPatterns } from '@/lib/haptic';
-import { formatGoalsPerMatch, rankScorers, type GoalsIndex } from '@/lib/goals';
+import { rankScorers, type GoalsIndex } from '@/lib/goals';
 import type { PlayerWithStats } from '../StatsView';
 
 interface GoalsLeaderboardProps {
@@ -12,7 +12,7 @@ interface GoalsLeaderboardProps {
     onSelectPlayer?: (id: number) => void;
 }
 
-/** Second stats view: top scorer panel + goals leaderboard from LZV data. */
+/** Second stats view: goals leaderboard from LZV data. */
 export default function GoalsLeaderboard({ players, goals, currentPlayerId, onSelectPlayer }: GoalsLeaderboardProps) {
     const ranked = rankScorers(players, goals);
     const unlinked = players.filter(p => p.stats.totalMatches > 0 && !goals.byPlayer.get(p.id)?.link).length;
@@ -32,66 +32,6 @@ export default function GoalsLeaderboard({ players, goals, currentPlayerId, onSe
 
     return (
         <>
-            {top && top.goals.goals > 0 && (
-                <button
-                    className="panel press"
-                    onClick={() => {
-                        hapticPatterns.tap();
-                        onSelectPlayer?.(top.player.id);
-                    }}
-                    style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 12,
-                        width: '100%',
-                        padding: 14,
-                        marginBottom: 'var(--sp-5)',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        color: 'inherit',
-                    }}
-                    aria-label={`Top scorer ${top.player.name}, ${top.goals.goals} goals`}
-                >
-                    <span
-                        className="flex-center"
-                        style={{
-                            width: 40,
-                            height: 40,
-                            borderRadius: 12,
-                            background: 'rgb(var(--warn-rgb) / 0.13)',
-                            color: 'var(--warn)',
-                            flexShrink: 0,
-                        }}
-                        aria-hidden
-                    >
-                        <Crown size={20} />
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                        <span className="t-caption" style={{ display: 'block' }}>Top scorer</span>
-                        <span
-                            style={{
-                                display: 'block',
-                                fontSize: 'var(--fs-base)',
-                                fontWeight: 600,
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                            }}
-                        >
-                            {top.player.name}
-                        </span>
-                    </span>
-                    <span style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <span className="t-num" style={{ display: 'block', fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
-                            {top.goals.goals}
-                        </span>
-                        <span className="t-caption t-num">
-                            {formatGoalsPerMatch(top.goals.goalsPerMatch)} per match
-                        </span>
-                    </span>
-                </button>
-            )}
-
             <div className="section-label">
                 <span>Goals leaderboard</span>
                 <span className="t-num">{teamGoals}</span>

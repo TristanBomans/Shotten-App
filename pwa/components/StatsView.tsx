@@ -28,6 +28,8 @@ interface StatsViewProps {
     onShowRulesChange?: (open: boolean) => void;
     selectedPlayerId?: number | null;
     onSelectPlayer?: (id: number | null) => void;
+    /** True while Stats is the current tab (drives the mode dock). */
+    active?: boolean;
 }
 
 // Rank configuration — percentage based
@@ -199,6 +201,7 @@ export default function StatsView({
     onShowRulesChange,
     selectedPlayerId,
     onSelectPlayer,
+    active = true,
 }: StatsViewProps) {
     const [internalShowRules, setInternalShowRules] = useState(false);
     const isRulesOpen = showRules ?? internalShowRules;
@@ -438,7 +441,7 @@ export default function StatsView({
     }
 
     return (
-        <div className="screen stats-screen">
+        <div className="screen stats-screen" data-has-dock={hasGoals || undefined}>
             <div className="stats-screen-body">
             <StatsModeHeader
                 onOpenWrapped={seasonOver ? () => openWrapped({ kind: 'team' }) : undefined}
@@ -487,7 +490,7 @@ export default function StatsView({
             <WrappedPage open={wrappedModel != null} model={wrappedModel} onClose={() => setWrappedTarget(null)} />
             </div>
 
-            {hasGoals && <StatsModeDock mode={statsMode} onModeChange={setStatsMode} />}
+            {hasGoals && <StatsModeDock mode={statsMode} onModeChange={setStatsMode} active={active} />}
         </div>
     );
 }
