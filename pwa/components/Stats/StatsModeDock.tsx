@@ -13,7 +13,7 @@ interface StatsModeDockProps {
     active: boolean;
 }
 
-const EMERGE_MS = 560;
+const EMERGE_MS = 460;
 const RETRACT_MS = 340;
 const EASE = 'cubic-bezier(0.3, 0.7, 0.4, 1)';
 
@@ -115,14 +115,14 @@ export default function StatsModeDock({ mode, onModeChange, active }: StatsModeD
         if (active) {
             play(blob, [
                 { ...toFrame(tabBox, 0), opacity: 1 },
-                { ...toFrame(column, 0.4), opacity: 1 },
-                { ...toFrame(pillBox, 0.85), opacity: 1 },
+                { ...toFrame(column, 0.32), opacity: 1 },
+                { ...toFrame(pillBox, 0.7), opacity: 1 },
                 { ...toFrame(pillBox, 1), opacity: 0 },
             ], { duration: EMERGE_MS, easing: EASE, fill: 'both' });
-            // The real switch takes over once the blob has its shape.
+            // The real switch fades in while the blob widens, so it is never empty.
             play(pill, [{ opacity: 0 }, { opacity: 1 }], {
-                duration: 160,
-                delay: EMERGE_MS * 0.72,
+                duration: EMERGE_MS * 0.35,
+                delay: EMERGE_MS * 0.45,
                 easing: 'ease-out',
                 fill: 'backwards',
             });
