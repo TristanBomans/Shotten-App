@@ -838,6 +838,7 @@ export default function Dashboard({
                             onShowRulesChange={(open) => open ? push({ kind: 'rules' }) : pop()}
                             selectedPlayerId={selectedStatsPlayerId}
                             onSelectPlayer={(id) => id !== null ? push({ kind: 'player', id: id.toString() }) : pop()}
+                            active={currentView === 'stats'}
                         />
                     </NavLevelContext.Provider>
                 </div>

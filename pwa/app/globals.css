@@ -1440,13 +1440,17 @@ button {
   flex: 1 0 auto;
 }
 
+/* Attendance/Goals switch: fixed just above the tab bar. It grows out of
+   the active tab pill (StatsModeDock animates it), so it lives outside the
+   pager instead of sliding with the page. */
 .stats-mode-dock {
-  position: sticky;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--sp-6));
-  z-index: 20;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + var(--sp-3) + var(--tabbar-h) + var(--sp-2));
+  z-index: 949;
   display: flex;
   justify-content: center;
-  margin-top: var(--sp-4);
   pointer-events: none;
 }
 
@@ -1460,6 +1464,7 @@ button {
   border: 1px solid var(--border-hairline);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
   pointer-events: auto;
+  will-change: transform, opacity;
 }
 
 .stats-mode-dock .seg-thumb,
@@ -1470,9 +1475,21 @@ button {
   left: calc(3px + (100% - 6px) * var(--seg-index) / var(--seg-count));
 }
 
+/* Room for the dock under the last row */
+.stats-screen[data-has-dock] {
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--sp-6) + 52px);
+}
+
 @media (min-width: 1024px) {
   .stats-mode-dock {
+    left: calc(var(--rail-w) + var(--safe-left));
+    right: auto;
+    width: min(var(--col-w), 100vw - var(--rail-w) - var(--safe-left));
     bottom: var(--sp-8);
+  }
+
+  .stats-screen[data-has-dock] {
+    padding-bottom: calc(var(--sp-8) * 2 + 40px);
   }
 }
 
