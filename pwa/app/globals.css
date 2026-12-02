@@ -915,38 +915,19 @@ button {
 .resp-dock .resp-picker {
   width: 100%;
   max-width: var(--content-max);
-  height: 52px;
-  padding: 4px;
   background: color-mix(in srgb, var(--bg-panel) 82%, transparent);
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow: inset 0 0 0 1px var(--border-hairline), 0 8px 24px rgb(0 0 0 / 0.28);
-}
-
-.resp-dock .resp-picker .seg-thumb,
-.resp-dock .resp-picker .seg-lens {
-  top: 4px;
-  bottom: 4px;
-  width: calc((100% - 8px) / var(--seg-count));
-  left: calc(4px + (100% - 8px) * var(--seg-index) / var(--seg-count));
-}
-
-.resp-dock .resp-picker[data-tracking] .seg-thumb,
-.resp-dock .resp-picker[data-tracking] .seg-lens {
-  left: calc(4px + (100% - 8px) * var(--live-pos) / var(--seg-count));
-}
-
-.resp-dock .resp-picker .seg-item {
-  font-size: var(--fs-sm);
+  box-shadow: inset 0 0 0 1px var(--border-hairline), 0 6px 20px rgb(0 0 0 / 0.24);
 }
 
 .flow-page[data-has-dock] .flow-body-inner {
-  padding-bottom: calc(var(--safe-bottom) + var(--sp-8) + 96px);
+  padding-bottom: calc(var(--safe-bottom) + var(--sp-8) + 80px);
 }
 
 /* Unanswered: a quiet accent ring so it reads as "answer needed" */
 .resp-picker[data-empty] {
-  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45), 0 8px 24px rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.45), 0 6px 20px rgb(0 0 0 / 0.24);
 }
 
 .resp-picker[data-empty] .seg-item {
