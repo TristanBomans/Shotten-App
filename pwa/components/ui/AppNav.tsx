@@ -8,6 +8,8 @@ import { useWhatsNew } from '@/lib/whatsNew';
 import { useGlassMotion, useLiveThumb } from './controls';
 import { subscribePagerProgress } from '@/lib/pagerProgress';
 import { useTabbarDrag } from './useTabbarDrag';
+import { isChromeCompact, setChromeCompact } from '@/lib/chromeScroll';
+import { prefersReducedMotion } from '@/lib/motion';
 
 type View = 'home' | 'stats' | 'league' | 'settings';
 
@@ -19,6 +21,16 @@ interface AppNavProps {
     currentView: View;
     onNavigate: (view: View) => void;
     isHidden?: boolean;
+}
+
+/** Scroll every scrolled-down container of a tab view back to the top. */
+function scrollViewToTop(view: View) {
+    const root = document.querySelector<HTMLElement>(`.app-frame [data-view="${view}"]`);
+    if (!root) return;
+    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    [root, ...Array.from(root.querySelectorAll<HTMLElement>('*'))]
+        .filter((el) => el.scrollTop > 0)
+        .forEach((el) => el.scrollTo({ top: 0, behavior }));
 }
 
 const navItems: { id: View; icon: React.ComponentType<{ size?: number | string }>; label: string }[] = [
@@ -60,6 +72,13 @@ export default function AppNav({ currentView, onNavigate, isHidden = false }: Ap
 
     const handleNavigate = useCallback((view: View) => {
         if (isNavigatingRef.current) return;
+        if (view === currentView && isChromeCompact()) {
+            // Collapsed bar (X style): the single button takes you back up.
+            hapticPatterns.tap();
+            setChromeCompact(false);
+            scrollViewToTop(view);
+            return;
+        }
         if (view === currentView) {
             hapticPatterns.tap();
             window.dispatchEvent(new CustomEvent<NavReselectDetail>(NAV_RESELECT_EVENT, { detail: { view } }));
