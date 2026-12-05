@@ -9,6 +9,8 @@ import AppNav from '@/components/ui/AppNav';
 import UpdateNotice from '@/components/UpdateNotice';
 import { NavContext, type NavApi } from '@/lib/navContext';
 import { navBack, navPush, navReplace } from '@/lib/navHistory';
+import { useSwipeBack } from '@/lib/swipeBack';
+import { useChromeScroll } from '@/lib/chromeScroll';
 import {
     buildUrl,
     getViewFromParams,
@@ -44,6 +46,11 @@ function HomeContent() {
     const [stack, setStack] = useState<NavEntry[]>(() =>
         typeof window !== 'undefined' ? readLocation().stack : []
     );
+
+    // X-style gestures: swipe any stacked page back, and tuck the header /
+    // shrink the tab bar while scrolling down a tab.
+    useSwipeBack(true);
+    useChromeScroll(true, `${currentView}:${stack.length}`);
 
     // Latest values for the stable callbacks below.
     const stackRef = useRef(stack);
