@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { pageExit } from '@/lib/motion';
 import { ChevronLeft, ChevronRight, UserCircle, Trophy, Calendar, X, MoreHorizontal, ExternalLink, Home, Navigation, Palette } from 'lucide-react';
 import { parseDateToTimestamp, formatDateSafe, formatTimeSafe } from '@/lib/dateUtils';
 import { isHomeTeamForMatch } from '@/lib/teamNameMatching';
@@ -279,7 +280,7 @@ export default function TeamDetailPage({
                     aria-label={team?.name || 'Team detail'}
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
-                    exit={{ x: '100%' }}
+                    exit={pageExit}
                     transition={{ type: 'spring', stiffness: 320, damping: 32 }}
                 >
                     {/* Header */}

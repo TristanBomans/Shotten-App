@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { pageExit } from '@/lib/motion';
 import { ChevronLeft, MapPin, Calendar, MoreHorizontal, ExternalLink, X, Shield, UserCheck, Flag } from 'lucide-react';
 import { hapticPatterns } from '@/lib/haptic';
 import { isSameTeamName } from '@/lib/teamNameMatching';
@@ -232,7 +233,7 @@ export default function MatchPage({
                     style={{ zIndex: zBase }}
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
-                    exit={{ x: '100%' }}
+                    exit={pageExit}
                     transition={{ type: 'spring', stiffness: 320, damping: 32 }}
                     onClick={(e) => e.stopPropagation()}
                     role="dialog"

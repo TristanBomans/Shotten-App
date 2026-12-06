@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Match, Player } from '@/lib/mockData';
 import { fetchScraperTeamById, setMatchForfait, useUpdateAttendance, type ScraperTeam } from '@/lib/useData';
 import { hapticPatterns } from '@/lib/haptic';
@@ -24,7 +24,7 @@ interface Slot {
     open: boolean;
 }
 
-const EXIT_MS = 450;
+const EXIT_MS = 550;
 const slotKey = (entry: NavEntry, level: number) => `${level}:${entry.kind}:${entry.id ?? ''}`;
 
 /**
@@ -36,21 +36,35 @@ function useStackSlots(stack: NavEntry[]): Slot[] {
         [stack]
     );
     const [closing, setClosing] = useState<Slot[]>([]);
-    const prevRef = useRef<Slot[]>(live);
+    const [prevLive, setPrevLive] = useState<Slot[]>(live);
 
-    useEffect(() => {
+    // Move popped pages into `closing` in the same render they leave the
+    // stack. Doing it in an effect left one render without them, which
+    // unmounted their AnimatePresence and skipped the exit animation.
+    if (prevLive !== live) {
+        setPrevLive(live);
         const liveKeys = new Set(live.map((slot) => slot.key));
-        const removed = prevRef.current
+        const removed = prevLive
             .filter((slot) => !liveKeys.has(slot.key))
             .map((slot) => ({ ...slot, open: false }));
-        prevRef.current = live;
-        if (removed.length === 0) return;
-        const removedKeys = new Set(removed.map((slot) => slot.key));
-        setClosing((prev) => [...prev.filter((slot) => !removedKeys.has(slot.key)), ...removed]);
-        setTimeout(() => {
-            setClosing((prev) => prev.filter((slot) => !removedKeys.has(slot.key)));
+        if (removed.length > 0 || closing.some((slot) => liveKeys.has(slot.key))) {
+            const removedKeys = new Set(removed.map((slot) => slot.key));
+            setClosing((prev) => [
+                ...prev.filter((slot) => !removedKeys.has(slot.key) && !liveKeys.has(slot.key)),
+                ...removed,
+            ]);
+        }
+    }
+
+    // Drop closed pages once their exit animation has had time to finish.
+    useEffect(() => {
+        if (closing.length === 0) return;
+        const done = new Set(closing);
+        const timer = setTimeout(() => {
+            setClosing((prev) => prev.filter((slot) => !done.has(slot)));
         }, EXIT_MS);
-    }, [live]);
+        return () => clearTimeout(timer);
+    }, [closing]);
 
     return useMemo(() => {
         const liveKeys = new Set(live.map((slot) => slot.key));

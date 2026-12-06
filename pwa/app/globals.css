@@ -1463,6 +1463,64 @@ button {
   }
 }
 
+/* Glass bars: the tab bar, the stats switch and the top header are the
+   same quiet panels as the content (panel colour, 1px hairline, no shine),
+   only see-through: what scrolls underneath shows blurred. */
+:root,
+[data-theme='oled'] {
+  --bar-glass-bg: color-mix(in srgb, var(--bg-panel) 62%, transparent);
+  --bar-glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 24px rgb(0 0 0 / 0.35);
+  --header-glass-bg: rgb(0 0 0 / 0.6);
+}
+
+[data-theme='gray'] {
+  --header-glass-bg: rgb(22 22 22 / 0.62);
+}
+
+[data-theme='white'] {
+  --bar-glass-bg: rgb(255 255 255 / 0.6);
+  --bar-glass-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+  --header-glass-bg: rgb(242 242 246 / 0.66);
+}
+
+.tabbar,
+.stats-mode-dock .seg {
+  background: var(--bar-glass-bg);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--bar-glass-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+
+.tabbar .unread-dot {
+  box-shadow: 0 0 0 2px var(--bg-panel);
+}
+
+.screen-header {
+  background: var(--header-glass-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+
+/* X-style scroll chrome (lib/chromeScroll.ts): scrolling down a tab sets
+   html[data-chrome='compact']. The header slides up out of view; any scroll
+   up brings it back. */
+.screen-header {
+  transition: background var(--t-base), transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (max-width: 1023.98px) {
+  html[data-chrome='compact'] .screen-header {
+    transform: translateY(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-header {
+    transition-duration: 1ms;
+  }
+}
+
 /* Stats: Attendance/Goals switch docked above the tab bar (thumb reach).
    The screen is a full-height column so the dock sits at the bottom even
    when the list is short; it is sticky (not fixed) so it travels with the
@@ -1496,11 +1554,6 @@ button {
   width: min(calc(100% - 96px), 240px);
   height: 40px;
   padding: 3px;
-  background: var(--bg-header);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid var(--border-hairline);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
   pointer-events: auto;
 }
 
@@ -1545,7 +1598,7 @@ button {
 }
 
 .stats-dock-tail-fill {
-  fill: var(--bg-header);
+  fill: var(--bar-glass-bg);
 }
 
 .stats-dock-tail-edge {
