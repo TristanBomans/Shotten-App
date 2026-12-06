@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import { pageExit } from '@/lib/motion';
 import { ChevronLeft, X } from 'lucide-react';
 import { pageZIndex, useBackClose, useNavLevel } from '@/lib/navHistory';
 
@@ -66,7 +67,7 @@ export default function FlowPage({
                     aria-label={title}
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
-                    exit={{ x: '100%' }}
+                    exit={pageExit}
                     transition={{ type: 'spring', stiffness: 400, damping: 40 }}
                 >
                     <div className="flow-header">

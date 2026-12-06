@@ -185,7 +185,7 @@
 
   /* Shell metrics */
   --header-h: 52px;
-  --tabbar-h: 56px;
+  --tabbar-h: 64px;
   --rail-w: 0px;
   --content-max: 660px;
   --screen-x: 14px;
@@ -1540,8 +1540,42 @@ button {
   pointer-events: none;
 }
 
+/* Expanded bar sized like X's: nearly full width, tall, big icons spread
+   out, and the active tab in a glass pill that fills the bar's height. */
+.tabbar {
+  width: min(calc(100% - 2 * var(--sp-5)), 440px);
+}
+
+.tabbar-item {
+  color: var(--text-2);
+}
+
+.tabbar-item svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.1;
+}
+
+.tabbar-item[aria-current='page'] {
+  color: var(--text-1);
+}
+
+.tabbar-item[aria-current='page'] svg {
+  stroke-width: 2.5;
+  transform: none;
+}
+
+.tabbar-thumb {
+  background: var(--glass-fill), var(--bg-subtle-strong);
+  box-shadow: var(--glass-edge);
+}
+
 .tabbar .unread-dot {
-  box-shadow: none;
+  top: calc(50% - 17px);
+  left: calc(50% + 8px);
+  width: 9px;
+  height: 9px;
+  box-shadow: 0 0 0 2px var(--bar-glass-bg);
 }
 
 .screen-header {
@@ -1552,7 +1586,7 @@ button {
 
 /* X-style scroll chrome (lib/chromeScroll.ts): scrolling down a tab sets
    html[data-chrome='compact']. The header slides up out of view and the tab
-   bar shrinks to one glass button with the active tab, parked bottom-left.
+   bar shrinks in place (still centred) to one glass button with the active tab.
    Tapping it scrolls back up; any scroll up brings everything back. */
 .screen-header {
   transition: background var(--t-base), transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1578,11 +1612,8 @@ button {
   }
 
   html[data-chrome='compact'] .tabbar:not([data-hidden='true']) {
-    left: calc(var(--sp-4) + var(--safe-left));
     width: var(--tabbar-h);
     gap: 0;
-    transform: translateX(0);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
   }
 
   html[data-chrome='compact'] .tabbar-item:not([aria-current='page']) {
