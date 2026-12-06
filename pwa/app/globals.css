@@ -185,7 +185,7 @@
 
   /* Shell metrics */
   --header-h: 52px;
-  --tabbar-h: 58px;
+  --tabbar-h: 56px;
   --rail-w: 0px;
   --content-max: 660px;
   --screen-x: 14px;
@@ -1463,125 +1463,43 @@ button {
   }
 }
 
-/* Liquid-glass bars: the tab bar (and the top header) are see-through
-   glass instead of near-solid black. Content scrolls visibly underneath,
-   blurred and saturated; the tab bar gets an Apple-style rim that catches
-   light on the top-left and bottom-right edges. */
+/* Glass bars: the tab bar, the stats switch and the top header are the
+   same quiet panels as the content (panel colour, 1px hairline, no shine),
+   only see-through: what scrolls underneath shows blurred. */
 :root,
 [data-theme='oled'] {
-  --bar-glass-bg: rgb(18 18 20 / 0.42);
-  --bar-glass-tint: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.015));
-  --bar-glass-rim: linear-gradient(
-    150deg,
-    rgb(255 255 255 / 0.55),
-    rgb(255 255 255 / 0.1) 28%,
-    rgb(255 255 255 / 0.03) 55%,
-    rgb(255 255 255 / 0.08) 78%,
-    rgb(255 255 255 / 0.32)
-  );
-  --bar-glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -1px 1px rgb(255 255 255 / 0.04),
-    0 10px 30px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
-  --header-glass-bg: rgb(0 0 0 / 0.55);
+  --bar-glass-bg: color-mix(in srgb, var(--bg-panel) 62%, transparent);
+  --bar-glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 8px 24px rgb(0 0 0 / 0.35);
+  --header-glass-bg: rgb(0 0 0 / 0.6);
 }
 
 [data-theme='gray'] {
-  --bar-glass-bg: rgb(30 30 30 / 0.45);
-  --header-glass-bg: rgb(22 22 22 / 0.6);
+  --header-glass-bg: rgb(22 22 22 / 0.62);
 }
 
 [data-theme='white'] {
-  --bar-glass-bg: rgb(255 255 255 / 0.45);
-  --bar-glass-tint: linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12));
-  --bar-glass-rim: linear-gradient(
-    150deg,
-    rgb(255 255 255 / 1),
-    rgb(255 255 255 / 0.5) 30%,
-    rgb(0 0 0 / 0.06) 60%,
-    rgb(255 255 255 / 0.85)
-  );
-  --bar-glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 10px 30px rgb(0 0 0 / 0.12),
-    0 2px 6px rgb(0 0 0 / 0.08);
-  --header-glass-bg: rgb(242 242 246 / 0.62);
+  --bar-glass-bg: rgb(255 255 255 / 0.6);
+  --bar-glass-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+  --header-glass-bg: rgb(242 242 246 / 0.66);
 }
 
-.tabbar {
-  background: var(--bar-glass-tint), var(--bar-glass-bg);
-  border-color: transparent;
+.tabbar,
+.stats-mode-dock .seg {
+  background: var(--bar-glass-bg);
+  border: 1px solid var(--border-hairline);
   box-shadow: var(--bar-glass-shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(var(--glass-brightness));
-  backdrop-filter: blur(22px) saturate(190%) brightness(var(--glass-brightness));
-}
-
-/* The rim: a 1px gradient ring cut out with a mask, so it follows the
-   capsule (and the bubble when collapsed) without touching the content. */
-.tabbar::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  padding: 1px;
-  border-radius: inherit;
-  background: var(--bar-glass-rim);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
-}
-
-/* Soft specular sheen across the top half of the capsule. */
-.tabbar::before {
-  content: '';
-  position: absolute;
-  inset: 1px 12% 50% 12%;
-  z-index: 0;
-  border-radius: var(--r-full);
-  background: radial-gradient(ellipse at 50% 0%, var(--glass-sheen), transparent 70%);
-  opacity: 0.35;
-  pointer-events: none;
-}
-
-/* Expanded bar sized like X's: nearly full width, tall, big icons spread
-   out, and the active tab in a glass pill that fills the bar's height. */
-.tabbar {
-  width: min(calc(100% - 72px), 320px);
-}
-
-.tabbar-item {
-  color: var(--text-2);
-}
-
-.tabbar-item svg {
-  width: 23px;
-  height: 23px;
-  stroke-width: 2.1;
-}
-
-.tabbar-item[aria-current='page'] {
-  color: var(--text-1);
-}
-
-.tabbar-item[aria-current='page'] svg {
-  stroke-width: 2.5;
-  transform: none;
-}
-
-.tabbar-thumb {
-  background: var(--glass-fill), var(--bg-subtle-strong);
-  box-shadow: var(--glass-edge);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
 }
 
 .tabbar .unread-dot {
-  top: calc(50% - 15px);
-  left: calc(50% + 7px);
-  width: 9px;
-  height: 9px;
-  box-shadow: 0 0 0 2px var(--bar-glass-bg);
+  box-shadow: 0 0 0 2px var(--bg-panel);
 }
 
 .screen-header {
   background: var(--header-glass-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
 }
 
 /* X-style scroll chrome (lib/chromeScroll.ts): scrolling down a tab sets
@@ -1633,49 +1551,18 @@ button {
 }
 
 .stats-mode-dock .seg {
-  width: min(calc(100% - 120px), 240px);
-  height: 42px;
-  padding: 4px;
-  overflow: visible;
-  background: var(--bar-glass-tint), var(--bar-glass-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(var(--glass-brightness));
-  backdrop-filter: blur(22px) saturate(190%) brightness(var(--glass-brightness));
-  border: none;
-  box-shadow: var(--bar-glass-shadow);
+  width: min(calc(100% - 96px), 240px);
+  height: 40px;
+  padding: 3px;
   pointer-events: auto;
-}
-
-/* Same gradient rim as the tab bar. */
-.stats-mode-dock .seg::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  padding: 1px;
-  border-radius: inherit;
-  background: var(--bar-glass-rim);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
 }
 
 .stats-mode-dock .seg-thumb,
 .stats-mode-dock .seg-lens {
-  top: 4px;
-  bottom: 4px;
-  width: calc((100% - 8px) / var(--seg-count));
-  left: calc(4px + (100% - 8px) * var(--seg-index) / var(--seg-count));
-}
-
-/* Active option: the same glass pill as the active tab. */
-.stats-mode-dock .seg-thumb {
-  background: var(--glass-fill), var(--bg-subtle-strong);
-  box-shadow: var(--glass-edge);
-}
-
-.stats-mode-dock .seg-item {
-  color: var(--text-2);
+  top: 3px;
+  bottom: 3px;
+  width: calc((100% - 6px) / var(--seg-count));
+  left: calc(3px + (100% - 6px) * var(--seg-index) / var(--seg-count));
 }
 
 /* Liquid shape that carries the switch out of the Leaderboard tab. It sits
@@ -1716,7 +1603,7 @@ button {
 
 .stats-dock-tail-edge {
   fill: none;
-  stroke: rgb(255 255 255 / 0.14);
+  stroke: var(--border-hairline);
   stroke-width: 1;
 }
 

@@ -104,7 +104,7 @@ export default function AppNav({ currentView, onNavigate, isHidden = false }: Ap
                         title={label}
                         onClick={() => handleNavigate(id)}
                     >
-                        <Icon size={23} />
+                        <Icon size={21} />
                         {hasUnread(id) && <span className="unread-dot" aria-hidden />}
                     </button>
                 ))}
