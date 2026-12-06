@@ -4,8 +4,7 @@ import { useEffect } from 'react';
 
 /**
  * X-style scroll chrome: scrolling down through a tab's content tucks the
- * screen header away and shrinks the tab bar to a single glass button with
- * the active tab; any scroll up (or reaching the top) brings both back.
+ * screen header away; any scroll up (or reaching the top) brings it back.
  *
  * The state is one attribute on <html> (data-chrome="compact") so CSS does
  * the animation and scrolling causes no React renders.
@@ -20,10 +19,6 @@ export function setChromeCompact(compact: boolean) {
     const root = document.documentElement;
     if (compact) root.setAttribute('data-chrome', 'compact');
     else root.removeAttribute('data-chrome');
-}
-
-export function isChromeCompact(): boolean {
-    return typeof document !== 'undefined' && document.documentElement.dataset.chrome === 'compact';
 }
 
 /** Watch vertical scrolling inside `.app-frame` (the tab views). */

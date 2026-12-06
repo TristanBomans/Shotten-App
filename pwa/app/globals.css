@@ -185,7 +185,7 @@
 
   /* Shell metrics */
   --header-h: 52px;
-  --tabbar-h: 64px;
+  --tabbar-h: 58px;
   --rail-w: 0px;
   --content-max: 660px;
   --screen-x: 14px;
@@ -1543,7 +1543,7 @@ button {
 /* Expanded bar sized like X's: nearly full width, tall, big icons spread
    out, and the active tab in a glass pill that fills the bar's height. */
 .tabbar {
-  width: min(calc(100% - 2 * var(--sp-5)), 440px);
+  width: min(calc(100% - 72px), 320px);
 }
 
 .tabbar-item {
@@ -1551,8 +1551,8 @@ button {
 }
 
 .tabbar-item svg {
-  width: 26px;
-  height: 26px;
+  width: 23px;
+  height: 23px;
   stroke-width: 2.1;
 }
 
@@ -1571,8 +1571,8 @@ button {
 }
 
 .tabbar .unread-dot {
-  top: calc(50% - 17px);
-  left: calc(50% + 8px);
+  top: calc(50% - 15px);
+  left: calc(50% + 7px);
   width: 9px;
   height: 9px;
   box-shadow: 0 0 0 2px var(--bar-glass-bg);
@@ -1585,60 +1585,20 @@ button {
 }
 
 /* X-style scroll chrome (lib/chromeScroll.ts): scrolling down a tab sets
-   html[data-chrome='compact']. The header slides up out of view and the tab
-   bar shrinks in place (still centred) to one glass button with the active tab.
-   Tapping it scrolls back up; any scroll up brings everything back. */
+   html[data-chrome='compact']. The header slides up out of view; any scroll
+   up brings it back. */
 .screen-header {
   transition: background var(--t-base), transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.tabbar {
-  transition:
-    transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    left 340ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    width 340ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    gap 340ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity var(--t-base);
-}
-
-.tabbar-item {
-  transition: color var(--t-fast), background var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast),
-    flex-grow 340ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease;
 }
 
 @media (max-width: 1023.98px) {
   html[data-chrome='compact'] .screen-header {
     transform: translateY(-100%);
   }
-
-  html[data-chrome='compact'] .tabbar:not([data-hidden='true']) {
-    width: var(--tabbar-h);
-    gap: 0;
-  }
-
-  html[data-chrome='compact'] .tabbar-item:not([aria-current='page']) {
-    flex-grow: 0;
-    flex-basis: 0;
-    opacity: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  /* The bubble itself is the pill: no inner thumb to slide around. */
-  html[data-chrome='compact'] .tabbar-thumb {
-    opacity: 0;
-  }
-
-  html[data-chrome='compact'] .tabbar-lens {
-    left: 5px;
-    width: calc(100% - 10px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .screen-header,
-  .tabbar,
-  .tabbar-item {
+  .screen-header {
     transition-duration: 1ms;
   }
 }
@@ -1673,23 +1633,49 @@ button {
 }
 
 .stats-mode-dock .seg {
-  width: min(calc(100% - 96px), 240px);
-  height: 40px;
-  padding: 3px;
-  background: var(--bg-header);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid var(--border-hairline);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  width: min(calc(100% - 120px), 240px);
+  height: 42px;
+  padding: 4px;
+  overflow: visible;
+  background: var(--bar-glass-tint), var(--bar-glass-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(var(--glass-brightness));
+  backdrop-filter: blur(22px) saturate(190%) brightness(var(--glass-brightness));
+  border: none;
+  box-shadow: var(--bar-glass-shadow);
   pointer-events: auto;
+}
+
+/* Same gradient rim as the tab bar. */
+.stats-mode-dock .seg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--bar-glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 
 .stats-mode-dock .seg-thumb,
 .stats-mode-dock .seg-lens {
-  top: 3px;
-  bottom: 3px;
-  width: calc((100% - 6px) / var(--seg-count));
-  left: calc(3px + (100% - 6px) * var(--seg-index) / var(--seg-count));
+  top: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px) / var(--seg-count));
+  left: calc(4px + (100% - 8px) * var(--seg-index) / var(--seg-count));
+}
+
+/* Active option: the same glass pill as the active tab. */
+.stats-mode-dock .seg-thumb {
+  background: var(--glass-fill), var(--bg-subtle-strong);
+  box-shadow: var(--glass-edge);
+}
+
+.stats-mode-dock .seg-item {
+  color: var(--text-2);
 }
 
 /* Liquid shape that carries the switch out of the Leaderboard tab. It sits
@@ -1725,12 +1711,12 @@ button {
 }
 
 .stats-dock-tail-fill {
-  fill: var(--bg-header);
+  fill: var(--bar-glass-bg);
 }
 
 .stats-dock-tail-edge {
   fill: none;
-  stroke: var(--border-hairline);
+  stroke: rgb(255 255 255 / 0.14);
   stroke-width: 1;
 }
 
