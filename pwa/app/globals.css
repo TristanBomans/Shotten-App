@@ -7,8 +7,8 @@
    (oled) tokens.
    ========================================================================== */
 
-/* Optional Portfolio typography. The default remains the next/font/google
-   family below; this family is selected only by [data-font='portfolio']. */
+/* Optional local DM Sans typography. The default remains the next/font/google
+   family below; this family is selected only by [data-font='dm-sans-variable']. */
 @font-face {
   font-family: 'DM Sans Variable';
   font-style: normal;
@@ -212,7 +212,7 @@
   --col-w: calc(var(--content-max) + 2 * var(--screen-x));
 }
 
-:root[data-font='portfolio'] {
+:root[data-font='dm-sans-variable'] {
   --font-sans: 'DM Sans Variable', -apple-system, BlinkMacSystemFont,
     'Segoe UI', system-ui, sans-serif;
 }
@@ -242,7 +242,7 @@
 }
 
 html {
-  /* Portfolio-style text scaling; 1 preserves Shotten's current size. */
+  /* Root text scaling; 1 preserves Shotten's current size. */
   font-size: calc(16px * var(--text-scale, 1));
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
@@ -268,7 +268,7 @@ body {
   transition: background-color var(--t-base), color var(--t-fast);
 }
 
-:root[data-font='portfolio'] body {
+:root[data-font='dm-sans-variable'] body {
   font-optical-sizing: none;
   font-variation-settings: "opsz" 14;
 }
@@ -1020,7 +1020,7 @@ button {
   background: var(--primary-foreground);
 }
 
-/* Display settings: Portfolio-style text size slider */
+/* Display settings: text size slider */
 .text-size-control {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;

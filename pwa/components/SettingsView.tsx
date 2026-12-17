@@ -23,7 +23,7 @@ import {
     applyAppearancePreferences,
     clampTextSizeStep,
     getTextSizeScale,
-    PORTFOLIO_FONT_STORAGE_KEY,
+    DM_SANS_VARIABLE_STORAGE_KEY,
     readAppearancePreferences,
     TEXT_SIZE_MAX,
     TEXT_SIZE_MIN,
@@ -249,14 +249,14 @@ export default function SettingsView({
         setShowThemeSelector(false);
     };
 
-    const handlePortfolioFontChange = (enabled: boolean) => {
+    const handleDmSansVariableChange = (enabled: boolean) => {
         hapticPatterns.toggle();
-        setAppearance((current) => ({ ...current, portfolioFont: enabled }));
+        setAppearance((current) => ({ ...current, dmSansVariable: enabled }));
         try {
             if (enabled) {
-                window.localStorage.setItem(PORTFOLIO_FONT_STORAGE_KEY, 'true');
+                window.localStorage.setItem(DM_SANS_VARIABLE_STORAGE_KEY, 'true');
             } else {
-                window.localStorage.removeItem(PORTFOLIO_FONT_STORAGE_KEY);
+                window.localStorage.removeItem(DM_SANS_VARIABLE_STORAGE_KEY);
             }
         } catch {
             // Keep the preference for this visit when storage is unavailable.
@@ -396,13 +396,13 @@ export default function SettingsView({
             >
                 <Row
                     icon={<Type size={16} />}
-                    title="Portfolio font"
-                    subtitle={appearance.portfolioFont ? 'On · exact Portfolio DM Sans setup' : 'Off · current Shotten font'}
+                    title="DM Sans Variable"
+                    subtitle={appearance.dmSansVariable ? 'On · local variable font · opsz 14' : 'Off · current Shotten font'}
                     trailing={
                         <Switch
-                            checked={appearance.portfolioFont}
-                            onChange={handlePortfolioFontChange}
-                            aria-label="Use Portfolio font"
+                            checked={appearance.dmSansVariable}
+                            onChange={handleDmSansVariableChange}
+                            aria-label="Use DM Sans Variable"
                         />
                     }
                 />

@@ -1,19 +1,19 @@
-export const PORTFOLIO_FONT_STORAGE_KEY = 'portfolioFont';
+export const DM_SANS_VARIABLE_STORAGE_KEY = 'dmSansVariable';
 export const TEXT_SIZE_STORAGE_KEY = 'textSize';
 export const TEXT_SIZE_MIN = -3;
 export const TEXT_SIZE_MAX = 5;
 // Shotten's current body size is 14px on every breakpoint. Keeping that
-// base makes step 0 exactly the existing UI while retaining Portfolio's
+// base makes step 0 exactly the existing UI while retaining the
 // stepped root-scale interaction.
 export const TEXT_SIZE_BASE_PX = 14;
 
 export interface AppearancePreferences {
-    portfolioFont: boolean;
+    dmSansVariable: boolean;
     textSizeStep: number;
 }
 
 export const DEFAULT_APPEARANCE_PREFERENCES: AppearancePreferences = {
-    portfolioFont: false,
+    dmSansVariable: false,
     textSizeStep: 0,
 };
 
@@ -31,7 +31,7 @@ export function readAppearancePreferences(): AppearancePreferences {
     try {
         const storedStep = Number(window.localStorage.getItem(TEXT_SIZE_STORAGE_KEY)) || 0;
         return {
-            portfolioFont: window.localStorage.getItem(PORTFOLIO_FONT_STORAGE_KEY) === 'true',
+            dmSansVariable: window.localStorage.getItem(DM_SANS_VARIABLE_STORAGE_KEY) === 'true',
             textSizeStep: clampTextSizeStep(storedStep),
         };
     } catch {
@@ -42,8 +42,8 @@ export function readAppearancePreferences(): AppearancePreferences {
 export function applyAppearancePreferences(preferences: AppearancePreferences): void {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    if (preferences.portfolioFont) {
-        root.setAttribute('data-font', 'portfolio');
+    if (preferences.dmSansVariable) {
+        root.setAttribute('data-font', 'dm-sans-variable');
     } else {
         root.removeAttribute('data-font');
     }

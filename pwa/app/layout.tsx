@@ -5,7 +5,7 @@ import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
 import TeamTitle from '@/components/TeamTitle';
 import InlineScript from '@/components/InlineScript';
 import {
-    PORTFOLIO_FONT_STORAGE_KEY,
+    DM_SANS_VARIABLE_STORAGE_KEY,
     TEXT_SIZE_BASE_PX,
     TEXT_SIZE_MAX,
     TEXT_SIZE_MIN,
@@ -83,9 +83,9 @@ export default function RootLayout({
                             (function() {
                                 try {
                                     var root = document.documentElement;
-                                    var portfolioFont = localStorage.getItem('${PORTFOLIO_FONT_STORAGE_KEY}') === 'true';
-                                    if (portfolioFont) {
-                                        root.setAttribute('data-font', 'portfolio');
+                                    var dmSansVariable = localStorage.getItem('${DM_SANS_VARIABLE_STORAGE_KEY}') === 'true';
+                                    if (dmSansVariable) {
+                                        root.setAttribute('data-font', 'dm-sans-variable');
                                     } else {
                                         root.removeAttribute('data-font');
                                     }
