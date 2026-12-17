@@ -22,11 +22,14 @@ import type { NavEntry, PageKind } from '@/lib/navStack';
 import {
     applyAppearancePreferences,
     clampTextSizeStep,
+    COMPACT_SCREEN_QUERY,
     getTextSizeScale,
     DM_SANS_VARIABLE_STORAGE_KEY,
     readAppearancePreferences,
     TEXT_SIZE_MAX,
     TEXT_SIZE_MIN,
+    TEXT_SIZE_BASE_PX,
+    TEXT_SIZE_COMPACT_BASE_PX,
     TEXT_SIZE_STORAGE_KEY,
 } from '@/lib/appearance';
 
@@ -140,9 +143,20 @@ export default function SettingsView({
         onPlayerManagementOpenChange?.(isPlayerManagementOpen);
     }, [isPlayerManagementOpen, onPlayerManagementOpenChange]);
 
+    const [compactScreen, setCompactScreen] = useState(
+        () => isClient && window.matchMedia(COMPACT_SCREEN_QUERY).matches
+    );
+
+    useEffect(() => {
+        const query = window.matchMedia(COMPACT_SCREEN_QUERY);
+        const update = () => setCompactScreen(query.matches);
+        query.addEventListener('change', update);
+        return () => query.removeEventListener('change', update);
+    }, []);
+
     useLayoutEffect(() => {
         applyAppearancePreferences(appearance);
-    }, [appearance]);
+    }, [appearance, compactScreen]);
 
     const handleToggleMock = () => {
         hapticPatterns.toggle();
@@ -277,7 +291,8 @@ export default function SettingsView({
         }
     };
 
-    const textSizePercentage = Math.round(getTextSizeScale(appearance.textSizeStep) * 100);
+    const textSizeBasePx = appearance.dmSansVariable && compactScreen ? TEXT_SIZE_COMPACT_BASE_PX : TEXT_SIZE_BASE_PX;
+    const textSizePercentage = Math.round(getTextSizeScale(appearance.textSizeStep, textSizeBasePx) * 100);
     const textSizePosition = ((appearance.textSizeStep - TEXT_SIZE_MIN) / (TEXT_SIZE_MAX - TEXT_SIZE_MIN)) * 100;
 
     const notificationsSubtitle = !pushSupported

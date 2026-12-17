@@ -271,6 +271,19 @@ body {
 :root[data-font='dm-sans-variable'] body {
   font-optical-sizing: none;
   font-variation-settings: "opsz" 14;
+  font-size: calc(14px * var(--text-scale, 1));
+}
+
+/* DM Sans Variable on phones: denser 13px body on a 15px root, so every
+   rem-based size follows. */
+@media (max-width: 860px) {
+  :root[data-font='dm-sans-variable'] {
+    font-size: calc(15px * var(--text-scale, 1));
+  }
+
+  :root[data-font='dm-sans-variable'] body {
+    font-size: calc(13px * var(--text-scale, 1));
+  }
 }
 
 input,

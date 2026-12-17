@@ -2,10 +2,12 @@ export const DM_SANS_VARIABLE_STORAGE_KEY = 'dmSansVariable';
 export const TEXT_SIZE_STORAGE_KEY = 'textSize';
 export const TEXT_SIZE_MIN = -3;
 export const TEXT_SIZE_MAX = 5;
-// Shotten's current body size is 14px on every breakpoint. Keeping that
-// base makes step 0 exactly the existing UI while retaining the
-// stepped root-scale interaction.
+// Body text size in px, which a text-size step moves by 1px. Shotten's own
+// type is 14px on every screen. With DM Sans Variable on, phones get the
+// denser 13px body (15px root) that goes with that typography.
 export const TEXT_SIZE_BASE_PX = 14;
+export const TEXT_SIZE_COMPACT_BASE_PX = 13;
+export const COMPACT_SCREEN_QUERY = '(max-width: 860px)';
 
 export interface AppearancePreferences {
     dmSansVariable: boolean;
@@ -22,8 +24,13 @@ export function clampTextSizeStep(value: number): number {
     return Math.min(TEXT_SIZE_MAX, Math.max(TEXT_SIZE_MIN, Math.round(value)));
 }
 
-export function getTextSizeScale(step: number): number {
-    return (TEXT_SIZE_BASE_PX + clampTextSizeStep(step)) / TEXT_SIZE_BASE_PX;
+export function getTextSizeBasePx(dmSansVariable: boolean): number {
+    if (!dmSansVariable || typeof window === 'undefined') return TEXT_SIZE_BASE_PX;
+    return window.matchMedia(COMPACT_SCREEN_QUERY).matches ? TEXT_SIZE_COMPACT_BASE_PX : TEXT_SIZE_BASE_PX;
+}
+
+export function getTextSizeScale(step: number, basePx: number = TEXT_SIZE_BASE_PX): number {
+    return (basePx + clampTextSizeStep(step)) / basePx;
 }
 
 export function readAppearancePreferences(): AppearancePreferences {
@@ -52,6 +59,7 @@ export function applyAppearancePreferences(preferences: AppearancePreferences): 
     if (step === 0) {
         root.style.removeProperty('--text-scale');
     } else {
-        root.style.setProperty('--text-scale', String(getTextSizeScale(step)));
+        const basePx = getTextSizeBasePx(preferences.dmSansVariable);
+        root.style.setProperty('--text-scale', String(getTextSizeScale(step, basePx)));
     }
 }
