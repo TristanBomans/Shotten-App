@@ -4,6 +4,15 @@ import './globals.css';
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
 import TeamTitle from '@/components/TeamTitle';
 import InlineScript from '@/components/InlineScript';
+import {
+    COMPACT_SCREEN_QUERY,
+    DM_SANS_VARIABLE_STORAGE_KEY,
+    TEXT_SIZE_BASE_PX,
+    TEXT_SIZE_COMPACT_BASE_PX,
+    TEXT_SIZE_MAX,
+    TEXT_SIZE_MIN,
+    TEXT_SIZE_STORAGE_KEY,
+} from '@/lib/appearance';
 
 const dmSans = DM_Sans({
     subsets: ['latin'],
@@ -67,6 +76,31 @@ export default function RootLayout({
                                     newMeta.setAttribute('content', color);
                                     document.head.appendChild(newMeta);
                                 }
+                            })();
+                        `}
+                />
+                {/* Apply optional typography preferences before the first paint. */}
+                <InlineScript
+                    html={`
+                            (function() {
+                                try {
+                                    var root = document.documentElement;
+                                    var dmSansVariable = localStorage.getItem('${DM_SANS_VARIABLE_STORAGE_KEY}') === 'true';
+                                    if (dmSansVariable) {
+                                        root.setAttribute('data-font', 'dm-sans-variable');
+                                    } else {
+                                        root.removeAttribute('data-font');
+                                    }
+                                    var step = Number(localStorage.getItem('${TEXT_SIZE_STORAGE_KEY}')) || 0;
+                                    if (!Number.isFinite(step)) step = 0;
+                                    step = Math.max(${TEXT_SIZE_MIN}, Math.min(${TEXT_SIZE_MAX}, Math.round(step)));
+                                    var base = dmSansVariable && matchMedia('${COMPACT_SCREEN_QUERY}').matches ? ${TEXT_SIZE_COMPACT_BASE_PX} : ${TEXT_SIZE_BASE_PX};
+                                    if (step === 0) {
+                                        root.style.removeProperty('--text-scale');
+                                    } else {
+                                        root.style.setProperty('--text-scale', String((base + step) / base));
+                                    }
+                                } catch (e) {}
                             })();
                         `}
                 />

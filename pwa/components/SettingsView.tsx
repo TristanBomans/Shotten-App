@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Check, LogOut, Database, Wifi, WifiOff, Bell, Smartphone, RefreshCw, Users, UserCog, Trophy, Palette, Flag, User, History } from 'lucide-react';
+import { useState, useEffect, useLayoutEffect, type CSSProperties } from 'react';
+import { Check, LogOut, Database, Wifi, WifiOff, Bell, Smartphone, RefreshCw, Users, UserCog, Trophy, Palette, Flag, User, History, Type, ALargeSmall } from 'lucide-react';
 import { getUseMockData, setUseMockData, fetchAllScraperTeams } from '@/lib/useData';
 import { disableMatchPush, enableMatchPush } from '@/lib/pushSettings';
 import { isWebPushSupported } from '@/lib/webPushClient';
@@ -19,6 +19,19 @@ import { Switch } from './ui/controls';
 import Sheet from './ui/Sheet';
 import { useNav } from '@/lib/navContext';
 import type { NavEntry, PageKind } from '@/lib/navStack';
+import {
+    applyAppearancePreferences,
+    clampTextSizeStep,
+    COMPACT_SCREEN_QUERY,
+    getTextSizeScale,
+    DM_SANS_VARIABLE_STORAGE_KEY,
+    readAppearancePreferences,
+    TEXT_SIZE_MAX,
+    TEXT_SIZE_MIN,
+    TEXT_SIZE_BASE_PX,
+    TEXT_SIZE_COMPACT_BASE_PX,
+    TEXT_SIZE_STORAGE_KEY,
+} from '@/lib/appearance';
 
 interface SettingsViewProps {
     onLogout: () => void;
@@ -98,6 +111,7 @@ export default function SettingsView({
     const [leagues, setLeagues] = useState<string[]>([]);
     const [showLeagueSelector, setShowLeagueSelector] = useState(false);
     const [theme, setTheme] = useState<string>(() => (isClient ? resolveTheme(localStorage.getItem('theme')) : 'oled'));
+    const [appearance, setAppearance] = useState(() => readAppearancePreferences());
     const [showThemeSelector, setShowThemeSelector] = useState(false);
     const whatsNew = useWhatsNew();
 
@@ -128,6 +142,21 @@ export default function SettingsView({
     useEffect(() => {
         onPlayerManagementOpenChange?.(isPlayerManagementOpen);
     }, [isPlayerManagementOpen, onPlayerManagementOpenChange]);
+
+    const [compactScreen, setCompactScreen] = useState(
+        () => isClient && window.matchMedia(COMPACT_SCREEN_QUERY).matches
+    );
+
+    useEffect(() => {
+        const query = window.matchMedia(COMPACT_SCREEN_QUERY);
+        const update = () => setCompactScreen(query.matches);
+        query.addEventListener('change', update);
+        return () => query.removeEventListener('change', update);
+    }, []);
+
+    useLayoutEffect(() => {
+        applyAppearancePreferences(appearance);
+    }, [appearance, compactScreen]);
 
     const handleToggleMock = () => {
         hapticPatterns.toggle();
@@ -233,6 +262,38 @@ export default function SettingsView({
         window.dispatchEvent(new CustomEvent('themeChanged', { detail: newTheme }));
         setShowThemeSelector(false);
     };
+
+    const handleDmSansVariableChange = (enabled: boolean) => {
+        hapticPatterns.toggle();
+        setAppearance((current) => ({ ...current, dmSansVariable: enabled }));
+        try {
+            if (enabled) {
+                window.localStorage.setItem(DM_SANS_VARIABLE_STORAGE_KEY, 'true');
+            } else {
+                window.localStorage.removeItem(DM_SANS_VARIABLE_STORAGE_KEY);
+            }
+        } catch {
+            // Keep the preference for this visit when storage is unavailable.
+        }
+    };
+
+    const handleTextSizeChange = (step: number) => {
+        const nextStep = clampTextSizeStep(step);
+        setAppearance((current) => ({ ...current, textSizeStep: nextStep }));
+        try {
+            if (nextStep === 0) {
+                window.localStorage.removeItem(TEXT_SIZE_STORAGE_KEY);
+            } else {
+                window.localStorage.setItem(TEXT_SIZE_STORAGE_KEY, String(nextStep));
+            }
+        } catch {
+            // Keep the preference for this visit when storage is unavailable.
+        }
+    };
+
+    const textSizeBasePx = appearance.dmSansVariable && compactScreen ? TEXT_SIZE_COMPACT_BASE_PX : TEXT_SIZE_BASE_PX;
+    const textSizePercentage = Math.round(getTextSizeScale(appearance.textSizeStep, textSizeBasePx) * 100);
+    const textSizePosition = ((appearance.textSizeStep - TEXT_SIZE_MIN) / (TEXT_SIZE_MAX - TEXT_SIZE_MIN)) * 100;
 
     const notificationsSubtitle = !pushSupported
         ? 'Install Shotten to your home screen first'
@@ -341,6 +402,49 @@ export default function SettingsView({
                         }}
                     />
                 )}
+            </ListSection>
+
+            {/* Display */}
+            <ListSection
+                label="Display"
+                footer="On this device only. 100% keeps the current Shotten size."
+            >
+                <Row
+                    icon={<Type size={16} />}
+                    title="DM Sans Variable"
+                    subtitle={appearance.dmSansVariable ? 'On · local variable font · opsz 14' : 'Off · current Shotten font'}
+                    trailing={
+                        <Switch
+                            checked={appearance.dmSansVariable}
+                            onChange={handleDmSansVariableChange}
+                            aria-label="Use DM Sans Variable"
+                        />
+                    }
+                />
+                <div className="text-size-control">
+                    <span className="flex-center text-size-control-icon" aria-hidden="true">
+                        <ALargeSmall size={16} />
+                    </span>
+                    <label id="text-size-title" htmlFor="text-size">Text size</label>
+                    <output id="text-size-value" htmlFor="text-size">{textSizePercentage}%</output>
+                    <input
+                        id="text-size"
+                        className="text-size-range"
+                        type="range"
+                        min={TEXT_SIZE_MIN}
+                        max={TEXT_SIZE_MAX}
+                        step={1}
+                        value={appearance.textSizeStep}
+                        onChange={(event) => handleTextSizeChange(Number(event.target.value))}
+                        style={{ '--v': `${textSizePosition}%` } as CSSProperties}
+                        aria-labelledby="text-size-title"
+                        aria-valuetext={`${textSizePercentage}%`}
+                    />
+                    <div className="text-size-ends" aria-hidden="true">
+                        <span>A</span>
+                        <span>A</span>
+                    </div>
+                </div>
             </ListSection>
 
             {/* Team: per-match captain tools live in each match's ⋯ menu */}
