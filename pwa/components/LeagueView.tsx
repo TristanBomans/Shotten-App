@@ -1,16 +1,19 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { fetchAllScraperTeams, type ScraperTeam } from '@/lib/useData';
 import { Loader2 } from 'lucide-react';
 import { hapticPatterns } from '@/lib/haptic';
 import { EmptyState } from './ui/controls';
+import { useLanguage } from '@/lib/i18n';
 
 interface LeagueViewProps {
     selectedLeague: string;
     onSelectedLeagueChange: (league: string) => void;
     onLeagueDataChange?: (data: { leagues: string[]; teams: ScraperTeam[] }) => void;
     onSelectTeam?: (id: number) => void;
+    /** True while the league tab is showing; the standings load on its first visit. */
+    active: boolean;
 }
 
 function isOwnTeam(name: string) {
@@ -26,6 +29,7 @@ function gdColor(gd: number) {
 const TABULAR: CSSProperties = { fontVariantNumeric: 'tabular-nums' };
 
 function TeamMeta({ team }: { team: ScraperTeam }) {
+    const { t } = useLanguage();
     const played = team.matchesPlayed ?? 0;
     if (played === 0) return null;
 
@@ -48,17 +52,17 @@ function TeamMeta({ team }: { team: ScraperTeam }) {
                 ...TABULAR,
             }}
         >
-            <span>{played} played</span>
+            <span>{t('lg.played', { n: played })}</span>
             <span style={{ opacity: 0.5 }} aria-hidden>·</span>
             <span>
                 <span style={{ fontWeight: 500, color: 'var(--text-2)' }}>{w}</span>
-                <span style={{ fontWeight: 500, color: 'var(--ok)' }}>W</span>
+                <span style={{ fontWeight: 500, color: 'var(--ok)' }}>{t('lg.w')}</span>
                 {'\u00A0'}
                 <span style={{ fontWeight: 500, color: 'var(--text-2)' }}>{d}</span>
-                <span style={{ fontWeight: 500 }}>D</span>
+                <span style={{ fontWeight: 500 }}>{t('lg.d')}</span>
                 {'\u00A0'}
                 <span style={{ fontWeight: 500, color: 'var(--text-2)' }}>{l}</span>
-                <span style={{ fontWeight: 500, color: 'var(--no)' }}>L</span>
+                <span style={{ fontWeight: 500, color: 'var(--no)' }}>{t('lg.l')}</span>
             </span>
             <span style={{ opacity: 0.5 }} aria-hidden>·</span>
             <span>
@@ -73,19 +77,21 @@ export default function LeagueView({
     onSelectedLeagueChange,
     onLeagueDataChange,
     onSelectTeam,
+    active,
 }: LeagueViewProps) {
     const [teams, setTeams] = useState<ScraperTeam[]>([]);
-    const [loading, setLoading] = useState(true);
-    const dataLoadedRef = useRef(false);
+    const [status, setStatus] = useState<'loading' | 'failed' | 'ready'>('loading');
+    const requestedRef = useRef(false);
+    const { t } = useLanguage();
 
     const allLeagues = useMemo(() => {
-        const unique = Array.from(new Set(teams.map(t => t.leagueName).filter(Boolean))) as string[];
+        const unique = Array.from(new Set(teams.map(team => team.leagueName).filter(Boolean))) as string[];
         return unique.sort();
     }, [teams]);
 
     const leagues = useMemo(() => {
-        const ourTeams = teams.filter(t => isOwnTeam(t.name));
-        const ourLeagues = Array.from(new Set(ourTeams.map(t => t.leagueName).filter(Boolean))) as string[];
+        const ourTeams = teams.filter(team => isOwnTeam(team.name));
+        const ourLeagues = Array.from(new Set(ourTeams.map(team => team.leagueName).filter(Boolean))) as string[];
         return ourLeagues.length > 0 ? ourLeagues.sort() : allLeagues;
     }, [allLeagues, teams]);
 
@@ -97,43 +103,64 @@ export default function LeagueView({
     }, [leagues, selectedLeague, onSelectedLeagueChange]);
 
     useEffect(() => {
-        onLeagueDataChange?.({ leagues, teams });
+        if (teams.length > 0) onLeagueDataChange?.({ leagues, teams });
     }, [leagues, teams, onLeagueDataChange]);
 
-    useEffect(() => {
-        if (dataLoadedRef.current) {
-            setLoading(false);
-            return;
-        }
-        const loadData = async () => {
-            try {
-                const teamsData = await fetchAllScraperTeams();
-                setTeams(teamsData);
-                dataLoadedRef.current = true;
-            } catch (err) {
+    const loadTeams = useCallback(() => {
+        if (requestedRef.current) return;
+        requestedRef.current = true;
+        fetchAllScraperTeams()
+            .then((data) => {
+                setTeams(data);
+                setStatus('ready');
+            })
+            .catch((err) => {
                 console.error('Failed to load league data:', err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        loadData();
+                requestedRef.current = false; // reopening the tab tries again
+                setStatus('failed');
+            });
     }, []);
+
+    // The standings are close to 1 MB: load them when the tab first opens.
+    useEffect(() => {
+        if (active) loadTeams();
+    }, [active, loadTeams]);
 
     const filteredTeams = useMemo(() => {
         if (!selectedLeague) return [];
         return teams
-            .filter(t => t.leagueName === selectedLeague)
+            .filter(team => team.leagueName === selectedLeague)
             .sort((a, b) => (a.rank || 99) - (b.rank || 99));
     }, [teams, selectedLeague]);
-
 
     const handleTeamClick = (team: ScraperTeam) => {
         hapticPatterns.tap();
         onSelectTeam?.(team.externalId);
     };
 
-    if (loading) {
+    if (status === 'failed') {
+        return (
+            <div className="screen">
+                <EmptyState
+                    title={t('lg.failed')}
+                    description={t('net.lostDesc')}
+                    action={
+                        <button
+                            className="btn btn-primary press"
+                            onClick={() => {
+                                setStatus('loading');
+                                loadTeams();
+                            }}
+                        >
+                            {t('net.retry')}
+                        </button>
+                    }
+                />
+            </div>
+        );
+    }
+
+    if (status === 'loading') {
         return (
             <div className="screen flex-center" style={{ minHeight: '60dvh' }}>
                 <Loader2 className="animate-spin" size={22} color="var(--text-2)" />
@@ -147,7 +174,7 @@ export default function LeagueView({
         <>
             <div className="screen">
                 <div className="section-label">
-                    <span>Standings{selectedLeague ? ` — ${selectedLeague}` : ''}</span>
+                    <span>{t('lg.standings')}{selectedLeague ? ` — ${selectedLeague}` : ''}</span>
                     <span className="t-num">{filteredTeams.length}</span>
                 </div>
                 <div className="list-section">
@@ -165,9 +192,9 @@ export default function LeagueView({
                         aria-hidden
                     >
                         <div>#</div>
-                        <div>Team</div>
-                        <div style={{ textAlign: 'right' }}>GD</div>
-                        <div style={{ textAlign: 'right' }}>Pts</div>
+                        <div>{t('lg.team')}</div>
+                        <div style={{ textAlign: 'right' }}>{t('lg.gd')}</div>
+                        <div style={{ textAlign: 'right' }}>{t('lg.pts')}</div>
                     </div>
 
                     {filteredTeams.length > 0 ? filteredTeams.map((team, index) => {
@@ -181,7 +208,7 @@ export default function LeagueView({
                                 type="button"
                                 className="row"
                                 onClick={() => handleTeamClick(team)}
-                                aria-label={`${team.name}, position ${rank}, ${team.points ?? 0} points`}
+                                aria-label={t('lg.rowAria', { name: team.name, rank, points: team.points ?? 0 })}
                                 style={{
                                     display: 'grid',
                                     gridTemplateColumns: gridTemplate,
@@ -246,7 +273,7 @@ export default function LeagueView({
                             </button>
                         );
                     }) : (
-                        <EmptyState title="No teams found" description="No teams found for this league." compact />
+                        <EmptyState title={t('lg.none')} description={t('lg.noneDesc')} compact />
                     )}
                 </div>
             </div>

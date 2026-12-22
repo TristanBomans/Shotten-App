@@ -5,6 +5,7 @@ import { useMotmVotes } from '@/lib/motm';
 import { summarizeMotm } from '@/lib/motmRules';
 import { formatMatchDate } from '@/lib/dateUtils';
 import { ListSection, MetricRow } from '../ui/ListSection';
+import { useLanguage } from '@/lib/i18n';
 
 interface PlayerMotmSummaryProps {
     playerId: number;
@@ -14,6 +15,7 @@ interface PlayerMotmSummaryProps {
 
 /** Man of the match count and the matches won, on the player detail page. */
 export default function PlayerMotmSummary({ playerId, matches }: PlayerMotmSummaryProps) {
+    const { t } = useLanguage();
     const refs = matches.map(m => ({ id: m.matchId, date: m.date }));
     const { votes } = useMotmVotes(refs.map(r => r.id), refs.length > 0);
     const summary = summarizeMotm(votes, refs).get(playerId);
@@ -23,9 +25,9 @@ export default function PlayerMotmSummary({ playerId, matches }: PlayerMotmSumma
     const wonMatches = matches.filter(m => won.has(m.matchId));
 
     return (
-        <ListSection label="Man of the match">
+        <ListSection label={t('mm.title')}>
             <MetricRow
-                label="Awards"
+                label={t('mm.awards')}
                 value={
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: awards > 0 ? 'var(--warn)' : undefined }}>
                         <Award size={13} aria-hidden />
@@ -33,7 +35,7 @@ export default function PlayerMotmSummary({ playerId, matches }: PlayerMotmSumma
                     </span>
                 }
             />
-            <MetricRow label="Votes received" value={received} />
+            <MetricRow label={t('mm.votesReceived')} value={received} />
             {wonMatches.map(m => (
                 <div key={m.matchId} className="row row-static">
                     <span className="flex-center" style={{ width: 20, height: 20, color: 'var(--warn)', flexShrink: 0 }} aria-hidden>

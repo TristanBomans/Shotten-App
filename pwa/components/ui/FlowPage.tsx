@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { pageExit } from '@/lib/motion';
 import { ChevronLeft, X } from 'lucide-react';
 import { pageZIndex, useBackClose, useNavLevel } from '@/lib/navHistory';
+import { useLanguage } from '@/lib/i18n';
 
 interface FlowPageProps {
     open: boolean;
@@ -43,6 +44,7 @@ export default function FlowPage({
     headerExtra,
     children,
 }: FlowPageProps) {
+    const { t } = useLanguage();
     const level = useNavLevel();
     useBackClose(open && backClose, onBack);
     useEffect(() => {
@@ -72,7 +74,7 @@ export default function FlowPage({
                 >
                     <div className="flow-header">
                         <div className="flow-header-inner">
-                            <button className="icon-action press" onClick={onBack} aria-label="Back">
+                            <button className="icon-action press" onClick={onBack} aria-label={t('c.back')}>
                                 <ChevronLeft size={18} />
                             </button>
                             <div style={{ minWidth: 0, flex: 1 }}>
@@ -104,7 +106,7 @@ export default function FlowPage({
                             </div>
                             {headerActions}
                             {onClose && (
-                                <button className="icon-action press" onClick={onClose} aria-label="Close">
+                                <button className="icon-action press" onClick={onClose} aria-label={t('c.close')}>
                                     <X size={16} />
                                 </button>
                             )}

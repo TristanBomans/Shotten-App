@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion, type Transition } from 'framer-motion';
 import { Bell, BellRing, Clock3, HelpCircle, Trophy } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n';
 
 // Same glass morph as the rest of the app: elements blur in/out while they
 // fade and scale, so the header changes with the tab instead of snapping.
@@ -74,6 +75,7 @@ export default function ScreenHeader({
     statsControls,
     homeControls,
 }: ScreenHeaderProps) {
+    const { t } = useLanguage();
     const showLeagueControl = Boolean(leagueControls?.hasLeagues);
     const displayCount = notificationCount > 9 ? '9+' : String(notificationCount);
     const recentCount = homeControls?.recentCount ?? 0;
@@ -125,8 +127,8 @@ export default function ScreenHeader({
                             onClick={homeControls.onOpenRecentMatches}
                             aria-label={
                                 homeControls.hasRecentHighlight
-                                    ? `${recentCount} recent matches in the last three days`
-                                    : 'Open recent matches'
+                                    ? t('hd.recentCount', { count: recentCount })
+                                    : t('hd.recent')
                             }
                             data-active={homeControls.hasRecentHighlight}
                         >
@@ -147,7 +149,7 @@ export default function ScreenHeader({
                             style={actionStyle}
                             className="icon-action"
                             onClick={statsControls.onOpenRules}
-                            aria-label="How rankings work"
+                            aria-label={t('hd.rules')}
                         >
                             <HelpCircle size={16} />
                         </motion.button>
@@ -163,7 +165,7 @@ export default function ScreenHeader({
                             className="icon-action"
                             onClick={leagueControls.onOpenLeagueSelector}
                             aria-haspopup="dialog"
-                            aria-label={`Selected league ${leagueControls.selectedLeague || 'none'}. Change league.`}
+                            aria-label={t('hd.leagueAria', { name: leagueControls.selectedLeague })}
                             style={{ ...actionStyle, width: 'auto', padding: '0 10px', gap: 6 }}
                         >
                             <Trophy size={14} />
@@ -177,7 +179,7 @@ export default function ScreenHeader({
                                     whiteSpace: 'nowrap',
                                 }}
                             >
-                                {leagueControls.selectedLeague || 'Select'}
+                                {leagueControls.selectedLeague || t('hd.leagueSelect')}
                             </span>
                         </motion.button>
                     )}
@@ -192,8 +194,8 @@ export default function ScreenHeader({
                         onClick={onNotificationPress}
                         aria-label={
                             notificationCount > 0
-                                ? `${notificationCount} notifications`
-                                : 'No open notifications'
+                                ? t('hd.notifications', { count: notificationCount })
+                                : t('hd.noNotifications')
                         }
                         data-active={notificationCount > 0}
                     >

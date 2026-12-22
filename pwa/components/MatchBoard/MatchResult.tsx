@@ -1,22 +1,26 @@
 'use client';
 
 import type { MatchResult } from '@/lib/mockData';
+import { useLanguage } from '@/lib/i18n';
 
 const outcomeLabels: Record<MatchResult['outcome'], string> = {
-    W: 'Win',
-    L: 'Loss',
-    D: 'Draw',
+    W: 'home.win',
+    L: 'home.loss',
+    D: 'home.draw',
 };
+
+const outcomeLetters: Record<MatchResult['outcome'], string> = { W: 'lg.w', L: 'lg.l', D: 'lg.d' };
 
 /** Compact W/L/D + scoreline for a finished match card. Scores read home–away, like the title. */
 export function MatchResultBadge({ result }: { result: MatchResult }) {
+    const { t } = useLanguage();
     return (
         <span
             className="result-badge"
             data-outcome={result.outcome}
-            aria-label={`${outcomeLabels[result.outcome]}, ${result.homeScore} to ${result.awayScore}`}
+            aria-label={`${t(outcomeLabels[result.outcome])}, ${result.homeScore}–${result.awayScore}`}
         >
-            <span className="result-badge-outcome" aria-hidden>{result.outcome}</span>
+            <span className="result-badge-outcome" aria-hidden>{t(outcomeLetters[result.outcome])}</span>
             <span className="t-num" aria-hidden>
                 {result.homeScore}–{result.awayScore}
             </span>
@@ -33,6 +37,7 @@ interface MatchScoreboardProps {
 
 /** Full-width final score for the match page. */
 export function MatchScoreboard({ result, homeTeam, awayTeam }: MatchScoreboardProps) {
+    const { t } = useLanguage();
     return (
         <div className="panel scoreboard" data-outcome={result.outcome}>
             <span className="scoreboard-team">{homeTeam}</span>
@@ -43,7 +48,7 @@ export function MatchScoreboard({ result, homeTeam, awayTeam }: MatchScoreboardP
             </span>
             <span className="scoreboard-team">{awayTeam}</span>
             {result.outcome && (
-                <span className="scoreboard-outcome">{outcomeLabels[result.outcome]}</span>
+                <span className="scoreboard-outcome">{t(outcomeLabels[result.outcome])}</span>
             )}
         </div>
     );

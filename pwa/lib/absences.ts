@@ -8,6 +8,7 @@
 import { API_BASE_URL } from './config';
 import { MOCK_ABSENCES, MOCK_MATCHES, MOCK_PLAYERS, type Match } from './mockData';
 import { parseDateToTimestamp } from './dateUtils';
+import { dateLocale } from './language';
 
 export interface Absence {
     id: number;
@@ -85,7 +86,7 @@ export function formatAbsenceRange(startDate: string, endDate: string, now: numb
     const thisYear = Number(todayKey(now).slice(0, 4));
     const showYear = start.getUTCFullYear() !== thisYear || end.getUTCFullYear() !== thisYear;
     const fmt = (date: Date, opts: Intl.DateTimeFormatOptions) =>
-        date.toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts }).replace(/,/g, '');
+        date.toLocaleDateString(dateLocale(), { timeZone: 'UTC', ...opts }).replace(/,/g, '');
     const year = (date: Date) => (showYear ? ` ${date.getUTCFullYear()}` : '');
 
     if (startDate === endDate) {

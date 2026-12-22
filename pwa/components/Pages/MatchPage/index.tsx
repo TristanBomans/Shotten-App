@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { pageExit } from '@/lib/motion';
-import { ChevronLeft, MapPin, Calendar, MoreHorizontal, ExternalLink, X, Shield, UserCheck, Flag } from 'lucide-react';
+import { ChevronLeft, MapPin, Calendar, MoreHorizontal, ExternalLink, X, Shield, UserCheck, Flag, Share2 } from 'lucide-react';
 import { hapticPatterns } from '@/lib/haptic';
 import { isSameTeamName } from '@/lib/teamNameMatching';
 import { formatMatchDate, formatTimeSafe } from '@/lib/dateUtils';
@@ -17,6 +17,8 @@ import { pageZIndex, useBackClose, useNavLevel } from '@/lib/navHistory';
 import type { AttendanceStatus } from '../../MatchBoard/types';
 import SquadView from './SquadView';
 import OpponentView from './OpponentView';
+import MatchShareSheet from './MatchShareSheet';
+import { useLanguage } from '@/lib/i18n';
 import { MatchScoreboard } from '../../MatchBoard/MatchResult';
 import MotmVoteSection from '../../Motm/MotmVoteSection';
 import AwayChip from '../../Absences/AwayChip';
@@ -68,12 +70,14 @@ export default function MatchPage({
     onOpenPlayer,
     captainActions,
 }: MatchPageProps) {
+    const { t } = useLanguage();
     const level = useNavLevel();
     const zBase = pageZIndex(level);
     const startTab: MatchTab = isFinished ? 'squad' : initialTab;
     const [activeTab, setActiveTab] = useState<MatchTab>(startTab);
     const [showImage, setShowImage] = useState(false);
     const [showMenu, setShowMenu] = useState(false);
+    const [showShare, setShowShare] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
     const lastTabRef = useRef<MatchTab>(startTab);
     const onTabChangeRef = useRef(onTabChange);
@@ -86,7 +90,8 @@ export default function MatchPage({
         onTabChangeRef.current?.(tab);
     }, []);
 
-    useBackClose(open && showMenu, () => setShowMenu(false));
+    // The share sheet's Sheet component handles back/close history itself,
+    // so no second useBackClose entry here.
     // Set while a tab tap drives a smooth scroll, so the in-between scroll
     // positions aren't mistaken for a swipe back to the previous tab.
     const programmaticScrollRef = useRef<number | null>(null);
@@ -141,6 +146,7 @@ export default function MatchPage({
         if (open) {
             setActiveTab(startTab);
             setShowMenu(false);
+            setShowShare(false);
         }
     }
 
@@ -163,13 +169,21 @@ export default function MatchPage({
     const present = roster.filter(p => p.status === 'Present');
     const maybe = roster.filter(p => p.status === 'Maybe');
     const absent = roster.filter(p => p.status === 'NotPresent');
-    const unknown = roster.filter(p => p.status === 'Unknown');
+    const unknown = roster.filter(p => p.status === 'Unknown' && !p.inactive);
+    const inactive = roster.filter(p => p.inactive);
+    const canAnswer = !isFinished && !match.forfait;
 
     const statusGroups: StatusGroup[] = [
-        { title: isFinished ? 'Present' : 'Coming', players: present, color: 'var(--ok)' },
-        { title: 'Maybe', players: maybe, color: 'var(--warn)' },
-        { title: isFinished ? 'Absent' : 'Not coming', players: absent, color: 'var(--no)' },
-        { title: 'No response', players: unknown, color: 'var(--tbd)' },
+        { title: t('att.in'), players: present, color: 'var(--ok)' },
+        { title: t('att.maybe'), players: maybe, color: 'var(--warn)' },
+        { title: t('att.out'), players: absent, color: 'var(--no)' },
+        {
+            title: t('att.none'),
+            players: unknown,
+            color: 'var(--tbd)',
+            action: canAnswer ? { label: t('share.remind'), onSelect: () => setShowShare(true) } : undefined,
+        },
+        { title: t('att.inactive'), hint: t('att.inactiveHint'), players: inactive, color: 'var(--text-3)' },
     ];
 
     // Current user status for calendar
@@ -177,9 +191,9 @@ export default function MatchPage({
     const calendarTitle = myStatus === 'Present' ? `${match.name} (Confirmed ✅)` : match.name;
 
     // Determine opponent team (the team that isn't ours)
-    const teams = match.name.split('-').map(t => t.trim());
+    const teams = match.name.split('-').map(name => name.trim());
     const ownTeam = match.teamName || teams[0] || null;
-    const opponentTeam = teams.find(t => ownTeam && !isSameTeamName(t, ownTeam)) || teams[1] || null;
+    const opponentTeam = teams.find(name => ownTeam && !isSameTeamName(name, ownTeam)) || teams[1] || null;
 
     // Fetch opponent team data
     const {
@@ -238,7 +252,7 @@ export default function MatchPage({
                     onClick={(e) => e.stopPropagation()}
                     role="dialog"
                     aria-modal="true"
-                    aria-label={`Match ${match.name.replace(/-/g, ' versus ')}`}
+                    aria-label={`Match ${match.name.replace(/-/g, ' vs ')}`}
                 >
                     {/* Header */}
                     <div className="flow-header">
@@ -249,7 +263,7 @@ export default function MatchPage({
                                     hapticPatterns.tap();
                                     onClose();
                                 }}
-                                aria-label="Back"
+                                aria-label={t('c.back')}
                             >
                                 <ChevronLeft size={18} />
                             </button>
@@ -285,7 +299,7 @@ export default function MatchPage({
                                     hapticPatterns.tap();
                                     setShowMenu(prev => !prev);
                                 }}
-                                aria-label="More"
+                                aria-label={t('c.more')}
                                 aria-expanded={showMenu}
                                 style={showMenu ? { background: 'var(--bg-subtle-strong)', color: 'var(--text-1)' } : undefined}
                             >
@@ -298,7 +312,7 @@ export default function MatchPage({
                             <div className="flow-header-tabs">
                                 <SegmentedControl
                                     pagerRef={scrollRef}
-                                    aria-label="Match views"
+                                    aria-label={t('mp.views')}
                                     value={activeTab}
                                     onChange={(tab) => {
                                         hapticPatterns.tap();
@@ -309,7 +323,7 @@ export default function MatchPage({
                                         value: tab,
                                         label: (
                                             <>
-                                                {tab === 'squad' ? 'Squad' : 'Opponent'}
+                                                {tab === 'squad' ? t('mp.squad') : t('mp.opponentTab')}
                                                 {tab === 'squad' && present.length > 0 && (
                                                     <span className="t-num seg-count">{present.length}</span>
                                                 )}
@@ -384,12 +398,23 @@ export default function MatchPage({
                             updating={respondUpdating}
                             onSelect={onRespond}
                             highlight={highlightResponse}
-                            note={roster.find(p => p.id === currentPlayerId)?.away ? <AwayChip label="Away period" /> : undefined}
+                            note={roster.find(p => p.id === currentPlayerId)?.away ? <AwayChip /> : undefined}
                         />
                     )}
 
                     {/* More menu (Directions / Add to Calendar / View opponent on LZV Cup) */}
                     <GlassMenu open={showMenu} zIndex={zBase + 4} onDismiss={() => setShowMenu(false)}>
+                        <button
+                            className="menu-item"
+                            onClick={() => {
+                                hapticPatterns.tap();
+                                setShowMenu(false);
+                                setShowShare(true);
+                            }}
+                        >
+                            <Share2 size={16} style={{ color: 'var(--text-2)' }} />
+                            {t('mp.shareCard')}
+                        </button>
                         {match.location && (
                             <button
                                 className="menu-item"
@@ -400,7 +425,7 @@ export default function MatchPage({
                                 }}
                             >
                                 <MapPin size={16} style={{ color: 'var(--text-2)' }} />
-                                Directions
+                                {t('mp.directions')}
                             </button>
                         )}
                         <button
@@ -412,7 +437,7 @@ export default function MatchPage({
                             }}
                         >
                             <Calendar size={16} style={{ color: 'var(--text-2)' }} />
-                            Add to Calendar
+                            {t('mp.addCalendar')}
                         </button>
                         {openOpponentTeam && (
                             <button
@@ -424,7 +449,7 @@ export default function MatchPage({
                                 }}
                             >
                                 <Shield size={16} style={{ color: 'var(--text-2)' }} />
-                                Opponent team page
+                                {t('mp.opponentPage')}
                             </button>
                         )}
                         {opponentExternalId && (
@@ -437,7 +462,7 @@ export default function MatchPage({
                                 }}
                             >
                                 <ExternalLink size={16} style={{ color: 'var(--text-2)' }} />
-                                View opponent on LZV Cup
+                                {t('mp.viewOnLzv')}
                             </button>
                         )}
                         {captainActions && (
@@ -451,7 +476,7 @@ export default function MatchPage({
                                         marginTop: 4,
                                     }}
                                 >
-                                    Captain
+                                    {t('mp.captain')}
                                 </div>
                                 <button
                                     className="menu-item"
@@ -462,7 +487,7 @@ export default function MatchPage({
                                     }}
                                 >
                                     <UserCheck size={16} style={{ color: 'var(--text-2)' }} />
-                                    Respond for players
+                                    {t('mp.respondFor')}
                                 </button>
                                 <button
                                     className="menu-item"
@@ -475,11 +500,27 @@ export default function MatchPage({
                                     style={match.forfait ? undefined : { color: 'var(--no)' }}
                                 >
                                     <Flag size={16} style={{ color: match.forfait ? 'var(--text-2)' : 'var(--no)' }} />
-                                    {match.forfait ? 'Undo forfait' : 'Mark as forfait'}
+                                    {match.forfait ? t('mp.undoForfait') : t('mp.markForfait')}
                                 </button>
                             </>
                         )}
                     </GlassMenu>
+
+                    {/* Shareable match card */}
+                    <MatchShareSheet
+                        zIndex={zBase + 5}
+                        open={showShare}
+                        onClose={() => setShowShare(false)}
+                        matchId={match.id}
+                        matchName={match.name}
+                        dateObj={dateObj}
+                        location={match.location}
+                        counts={{ in: present.length, maybe: maybe.length, out: absent.length, noResponse: unknown.length }}
+                        result={isFinished ? match.result ?? null : null}
+                        forfait={match.forfait === true}
+                        canAnswer={canAnswer}
+                        waitingFor={canAnswer ? unknown.map(p => p.name) : []}
+                    />
 
                     {/* Full Screen Image Overlay */}
                     <AnimatePresence>
@@ -514,7 +555,7 @@ export default function MatchPage({
                                         hapticPatterns.tap();
                                         setShowImage(false);
                                     }}
-                                    aria-label="Close image"
+                                    aria-label={t('c.close')}
                                     style={{ position: 'absolute', top: 'calc(var(--safe-top) + 16px)', right: 16 }}
                                 >
                                     <X size={16} />

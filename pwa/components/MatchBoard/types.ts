@@ -5,10 +5,16 @@ export interface RosterPlayer {
     teamIds?: number[];
     /** "NotPresent" filled in by an absence period. */
     away?: boolean;
+    /** Never answered any match this season (and not this one). */
+    inactive?: boolean;
 }
 
 export interface StatusGroup {
     title: string;
+    /** Explains the group, under its title. */
+    hint?: string;
+    /** Small text button next to the title. */
+    action?: { label: string; onSelect: () => void };
     players: RosterPlayer[];
     color: string;
 }

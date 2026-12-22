@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useBackClose } from '@/lib/navHistory';
+import { useLanguage } from '@/lib/i18n';
 
 interface SheetProps {
     open: boolean;
@@ -23,6 +24,7 @@ interface SheetProps {
  * Backdrop tap, close button, Escape and the system back gesture all dismiss.
  */
 export default function Sheet({ open, onClose, title, subtitle, children, historyManaged = false, zIndex }: SheetProps) {
+    const { t } = useLanguage();
     useBackClose(open && !historyManaged, onClose);
 
     useEffect(() => {
@@ -84,7 +86,7 @@ export default function Sheet({ open, onClose, title, subtitle, children, histor
                                         </p>
                                     )}
                                 </div>
-                                <button className="icon-action press" onClick={onClose} aria-label="Close">
+                                <button className="icon-action press" onClick={onClose} aria-label={t('c.close')}>
                                     <X size={16} />
                                 </button>
                             </div>

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { hapticPatterns } from '@/lib/haptic';
 import { dismissUpdateNotice, useWhatsNew } from '@/lib/whatsNew';
+import { useLanguage } from '@/lib/i18n';
 
 const VISIBLE_MS = 5000;
 
@@ -19,6 +20,7 @@ interface UpdateNoticeProps {
  * that update has user-facing release notes. Fades out on its own.
  */
 export default function UpdateNotice({ suppressed, onOpen }: UpdateNoticeProps) {
+    const { t } = useLanguage();
     const { justUpdated } = useWhatsNew();
     const visible = justUpdated && !suppressed;
 
@@ -50,7 +52,7 @@ export default function UpdateNotice({ suppressed, onOpen }: UpdateNoticeProps) 
                 >
                     <Sparkles size={13} style={{ color: 'var(--accent)' }} aria-hidden />
                     <span>
-                        <strong>Updated</strong> · See what&apos;s new
+                        <strong>{t('home.updated')}</strong> · {t('home.seeNew')}
                     </span>
                 </motion.button>
             )}

@@ -17,26 +17,20 @@ import AvailabilityRoster from './AvailabilityRoster';
 import { MatchResultBadge } from './MatchResult';
 import MotmCardHint from '../Motm/MotmCardHint';
 import AwayChip from '../Absences/AwayChip';
+import { useLanguage } from '@/lib/i18n';
+import { formatCountdown } from '@/lib/countdown';
 
 interface MatchSummaryProps {
     match: Match;
     currentPlayerId: number;
     allPlayers: Player[];
+    /** Players who answered at least once this season (null: too early to tell). */
+    activeIds: Set<number> | null;
     onUpdate: (matchId: number, newStatus: AttendanceStatus) => void;
     /** Marks the next upcoming match with a quiet emphasis treatment. */
     isNext?: boolean;
     /** Opens the match page (the caller pushes it on the navigation stack). */
     onOpenModal?: () => void;
-}
-
-function formatCountdown(diffMs: number): string {
-    if (diffMs <= 0) return 'now';
-    const mins = Math.floor(diffMs / 60_000);
-    const hours = Math.floor(mins / 60);
-    const days = Math.floor(hours / 24);
-    if (days > 0) return `in ${days}d ${hours % 24}h`;
-    if (hours > 0) return `in ${hours}h ${mins % 60}m`;
-    return `in ${mins}m`;
 }
 
 /**
@@ -48,10 +42,12 @@ export default function MatchSummary({
     match,
     currentPlayerId,
     allPlayers,
+    activeIds,
     onUpdate,
     isNext = false,
     onOpenModal,
 }: MatchSummaryProps) {
+    const { t } = useLanguage();
     const { updating, updateAttendance } = useUpdateAttendance();
     const [showConfetti, setShowConfetti] = useState(false);
     const [showFullNames, setShowFullNames] = useState(() => {
@@ -78,14 +74,15 @@ export default function MatchSummary({
     const isForfait = match.forfait === true;
     const isToday = dateObj.toDateString() === new Date(now).toDateString();
 
-    const roster: RosterPlayer[] = useMemo(() => buildRoster(match, allPlayers), [match, allPlayers]);
+    const roster: RosterPlayer[] = useMemo(() => buildRoster(match, allPlayers, activeIds), [match, allPlayers, activeIds]);
 
     const myStatus = (roster.find(p => p.id === currentPlayerId)?.status || 'Unknown') as AttendanceStatus | 'Unknown';
     const myAway = roster.find(p => p.id === currentPlayerId)?.away === true;
     const present = roster.filter(p => p.status === 'Present');
     const maybe = roster.filter(p => p.status === 'Maybe');
     const notPresent = roster.filter(p => p.status === 'NotPresent');
-    const unknown = roster.filter(p => p.status === 'Unknown');
+    const unknown = roster.filter(p => p.status === 'Unknown' && !p.inactive);
+    const inactiveCount = roster.filter(p => p.inactive).length;
 
     const dateStr = formatMatchDate(dateObj);
     const timeStr = formatTimeSafe(dateObj);
@@ -123,7 +120,7 @@ export default function MatchSummary({
                     onOpenModal?.();
                 }
             }}
-            aria-label={`Match ${match.name.replace(/-/g, ' versus ')}${isForfait ? ', forfait' : ''}, open details`}
+            aria-label={t('home.openMatch', { name: match.name.replace(/-/g, ' vs ') })}
             data-past={isFinished || undefined}
             data-forfait={isForfait || undefined}
             style={{
@@ -148,8 +145,13 @@ export default function MatchSummary({
                     <div
                         style={{
                             display: 'flex',
+                            // One line high: a countdown that doesn't fit wraps out of
+                            // sight instead of being cut off halfway.
+                            flexWrap: 'wrap',
                             alignItems: 'baseline',
-                            gap: 6,
+                            columnGap: 6,
+                            height: 'calc(var(--fs-2xs) * 1.5)',
+                            lineHeight: 1.5,
                             minWidth: 0,
                             flex: 1,
                             overflow: 'hidden',
@@ -165,7 +167,7 @@ export default function MatchSummary({
                                     flexShrink: 0,
                                 }}
                             >
-                                {isToday ? 'Today' : 'Next'}
+                                {isToday ? t('home.today') : t('home.next')}
                             </span>
                         )}
                         <span
@@ -186,16 +188,16 @@ export default function MatchSummary({
                             <span
                                 className="t-num"
                                 role="timer"
-                                aria-label={`${formatCountdown(dateObj.getTime() - now)} until kick-off`}
+                                aria-label={t('time.untilKickoff', { time: formatCountdown(t, dateObj.getTime() - now) })}
                                 style={{ fontSize: 'var(--fs-3xs)', color: 'var(--text-3)', flexShrink: 0 }}
                             >
-                                {formatCountdown(dateObj.getTime() - now)}
+                                {formatCountdown(t, dateObj.getTime() - now)}
                             </span>
                         )}
                     </div>
 
                     {isForfait ? (
-                        <span className="forfait-badge">Forfait</span>
+                        <span className="forfait-badge">{t('c.forfait')}</span>
                     ) : !isFinished ? (
                         <>
                             {myAway && <AwayChip />}
@@ -209,7 +211,7 @@ export default function MatchSummary({
                     ) : match.result ? (
                         <MatchResultBadge result={match.result} />
                     ) : (
-                        <span className="t-caption" style={{ flexShrink: 0 }}>No score yet</span>
+                        <span className="t-caption" style={{ flexShrink: 0 }}>{t('home.noScore')}</span>
                     )}
                 </div>
 
@@ -262,6 +264,7 @@ export default function MatchSummary({
                             maybe={maybe.length}
                             notPresent={notPresent.length}
                             unknown={unknown.length}
+                            inactive={inactiveCount}
                         />
                     )}
 
@@ -276,6 +279,7 @@ export default function MatchSummary({
                                 maybe={maybe}
                                 notPresent={notPresent}
                                 unknown={unknown}
+                                inactiveCount={inactiveCount}
                                 currentPlayerId={currentPlayerId}
                             />
                         </div>

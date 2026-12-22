@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { prefersReducedMotion } from '@/lib/motion';
 import { Check, HelpCircle, X } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Switch                                                              */
@@ -367,10 +368,10 @@ interface ResponseControlProps {
     size?: 'sm' | 'md';
 }
 
-const responseKinds: { kind: 'yes' | 'maybe' | 'no'; status: AttendanceStatus; label: string; icon: typeof Check }[] = [
-    { kind: 'yes', status: 'Present', label: 'Present', icon: Check },
-    { kind: 'maybe', status: 'Maybe', label: 'Maybe', icon: HelpCircle },
-    { kind: 'no', status: 'NotPresent', label: 'Not present', icon: X },
+const responseKinds: { kind: 'yes' | 'maybe' | 'no'; status: AttendanceStatus; labelKey: string; icon: typeof Check }[] = [
+    { kind: 'yes', status: 'Present', labelKey: 'att.in', icon: Check },
+    { kind: 'maybe', status: 'Maybe', labelKey: 'att.maybe', icon: HelpCircle },
+    { kind: 'no', status: 'NotPresent', labelKey: 'att.out', icon: X },
 ];
 
 /**
@@ -378,16 +379,17 @@ const responseKinds: { kind: 'yes' | 'maybe' | 'no'; status: AttendanceStatus; l
  * a pending update shows an inline spinner on the tapped option.
  */
 export function ResponseControl({ status, updating, onSelect, size = 'md' }: ResponseControlProps) {
+    const { t } = useLanguage();
     const dim = size === 'md' ? { w: 32, h: 28, icon: 13 } : { w: 27, h: 24, icon: 11 };
 
     return (
         <div
             role="group"
-            aria-label="Your attendance"
+            aria-label={t('att.yours')}
             style={{ display: 'flex', gap: 5, flexShrink: 0 }}
             onClick={(e) => e.stopPropagation()}
         >
-            {responseKinds.map(({ kind, status: s, label, icon: Icon }) => {
+            {responseKinds.map(({ kind, status: s, labelKey, icon: Icon }) => {
                 const selected = status === s;
                 const isUpdating = updating === s;
                 return (
@@ -397,7 +399,7 @@ export function ResponseControl({ status, updating, onSelect, size = 'md' }: Res
                         data-kind={kind}
                         data-selected={selected}
                         disabled={updating !== null}
-                        aria-label={label}
+                        aria-label={t(labelKey)}
                         aria-pressed={selected}
                         onClick={(e) => {
                             e.stopPropagation();
@@ -430,10 +432,10 @@ export function ResponseControl({ status, updating, onSelect, size = 'md' }: Res
 /* ------------------------------------------------------------------ */
 /* Response picker: the page-sized version of ResponseControl          */
 /* ------------------------------------------------------------------ */
-const pickerOptions: { status: AttendanceStatus; label: string; aria: string; tone: SegmentTone; icon: typeof Check }[] = [
-    { status: 'Present', label: 'Coming', aria: 'Coming', tone: 'ok', icon: Check },
-    { status: 'Maybe', label: 'Maybe', aria: 'Maybe', tone: 'warn', icon: HelpCircle },
-    { status: 'NotPresent', label: "Can't", aria: "Can't make it", tone: 'no', icon: X },
+const pickerOptions: { status: AttendanceStatus; labelKey: string; tone: SegmentTone; icon: typeof Check }[] = [
+    { status: 'Present', labelKey: 'att.in', tone: 'ok', icon: Check },
+    { status: 'Maybe', labelKey: 'att.maybe', tone: 'warn', icon: HelpCircle },
+    { status: 'NotPresent', labelKey: 'att.out', tone: 'no', icon: X },
 ];
 
 interface ResponsePickerProps {
@@ -450,18 +452,19 @@ interface ResponsePickerProps {
  * Attendance choice for match pages: one floating glass pill at the bottom
  * of the page in thumb reach, aligned with the content column. The pill moves
  * with the liquid-glass lens. No pill until the player answers; the
- * unanswered state gets an accent ring and an "Are you coming?" prompt.
+ * unanswered state gets an accent ring and an "Are you in?" prompt.
  * Match cards keep the compact ResponseControl.
  */
 export function ResponsePicker({ status, updating, onSelect, highlight = false, note }: ResponsePickerProps) {
+    const { t } = useLanguage();
     const value = status === 'Unknown' ? null : status;
     const unanswered = value === null;
 
     return (
-        <section className="resp-dock" aria-label="Your response">
+        <section className="resp-dock" aria-label={t('att.yours')}>
             {unanswered ? (
                 <div className="resp-dock-meta" data-attention>
-                    Are you coming?
+                    {t('att.question')}
                 </div>
             ) : note ? (
                 <div className="resp-dock-meta">{note}</div>
@@ -470,17 +473,16 @@ export function ResponsePicker({ status, updating, onSelect, highlight = false, 
                 variant="choice"
                 size="lg"
                 appearance="glass"
-                aria-label="Your response"
+                aria-label={t('att.yours')}
                 className={['resp-picker', highlight ? 'match-focus-pulse' : ''].filter(Boolean).join(' ')}
                 value={value}
                 disabled={updating !== null}
                 onChange={(next) => {
                     if (next !== status) onSelect(next);
                 }}
-                options={pickerOptions.map(({ status: s, label, aria, tone, icon: Icon }) => ({
+                options={pickerOptions.map(({ status: s, labelKey, tone, icon: Icon }) => ({
                     value: s,
                     tone,
-                    'aria-label': aria,
                     label: (
                         <>
                             {updating === s ? (
@@ -488,7 +490,7 @@ export function ResponsePicker({ status, updating, onSelect, highlight = false, 
                             ) : (
                                 <Icon size={15} strokeWidth={2.25} aria-hidden />
                             )}
-                            {label}
+                            {t(labelKey)}
                         </>
                     ),
                 }))}
@@ -615,10 +617,11 @@ export function Avatar({ name, size = 'sm', highlight = false }: AvatarProps) {
 
 /** Banner on a match page that the captain marked as forfait. */
 export function ForfaitNotice({ finished = false }: { finished?: boolean }) {
+    const { t } = useLanguage();
     return (
         <div className="panel" style={{ padding: '12px 14px', marginBottom: 'var(--sp-5)', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className="forfait-badge">Forfait</span>
-            <span className="t-caption">{finished ? 'This match was not played.' : 'This match will not be played.'}</span>
+            <span className="forfait-badge">{t('c.forfait')}</span>
+            <span className="t-caption">{finished ? t('mp.forfaitNotePast') : t('mp.forfaitNote')}</span>
         </div>
     );
 }

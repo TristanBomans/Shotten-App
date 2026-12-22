@@ -37,12 +37,13 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
-        <html lang="en" suppressHydrationWarning className={dmSans.variable}>
+        <html lang="nl" suppressHydrationWarning className={dmSans.variable}>
             <head>
                 <link rel="apple-touch-icon" href={process.env.NEXT_PUBLIC_APP_ICON_URL || '/icons/icon-192x192.png'} />
                 <meta name="apple-mobile-web-app-capable" content="yes" />
                 <meta name="mobile-web-app-capable" content="yes" />
-                {/* Theme loader - runs before any rendering to prevent flash */}
+                {/* Preference loader - runs before any rendering to prevent flash
+                    (theme, language, reduce-motion) */}
                 <InlineScript
                     html={`
                             (function() {
@@ -55,7 +56,8 @@ export default function RootLayout({
                                 const themeColors = {
                                     oled: '#000000',
                                     gray: '#161616',
-                                    white: '#f2f2f6'
+                                    white: '#f2f2f6',
+                                    mistral: '#000000'
                                 };
                                 const meta = document.querySelector('meta[name="theme-color"]');
                                 const color = themeColors[theme] || '#000000';
@@ -67,6 +69,13 @@ export default function RootLayout({
                                     newMeta.setAttribute('content', color);
                                     document.head.appendChild(newMeta);
                                 }
+                                var stored = localStorage.getItem('language');
+                                var lang = ['en', 'nl', 'fr'].indexOf(stored) !== -1 ? stored : 'nl';
+                                document.documentElement.setAttribute('lang', lang);
+                                document.documentElement.setAttribute(
+                                    'data-reduce-motion',
+                                    localStorage.getItem('reduceMotion') === 'true' ? 'true' : 'false'
+                                );
                             })();
                         `}
                 />

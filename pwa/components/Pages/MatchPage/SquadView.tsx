@@ -4,6 +4,8 @@ import React from 'react';
 import type { StatusGroup } from '../../MatchBoard/types';
 import { Avatar } from '../../ui/controls';
 import AwayChip from '../../Absences/AwayChip';
+import { useLanguage } from '@/lib/i18n';
+import { hapticPatterns } from '@/lib/haptic';
 
 interface SquadViewProps {
     statusGroups: StatusGroup[];
@@ -13,19 +15,20 @@ interface SquadViewProps {
 }
 
 export default function SquadView({ statusGroups, currentPlayerId, onOpenPlayer }: SquadViewProps) {
+    const { t } = useLanguage();
     const hasAny = statusGroups.some(group => group.players.length > 0);
 
     if (!hasAny) {
         return (
             <p className="t-caption" style={{ textAlign: 'center', padding: '32px 0' }}>
-                No squad information yet.
+                {t('mp.noSquad')}
             </p>
         );
     }
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {statusGroups.map(({ title, players, color }) => (
+            {statusGroups.map(({ title, hint, action, players, color }) => (
                 players.length > 0 && (
                     <section key={title} style={{ marginBottom: 'var(--sp-5)' }}>
                         <div className="section-label">
@@ -35,8 +38,33 @@ export default function SquadView({ statusGroups, currentPlayerId, onOpenPlayer 
                                     style={{ width: 6, height: 6, borderRadius: '50%', background: color }}
                                 />
                                 {title}
+                                {hint && <span style={{ fontWeight: 400, color: 'var(--text-3)' }}>· {hint}</span>}
                             </span>
-                            <span className="t-num">{players.length}</span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                                {action && (
+                                    <button
+                                        type="button"
+                                        className="press"
+                                        onClick={() => {
+                                            hapticPatterns.tap();
+                                            action.onSelect();
+                                        }}
+                                        // Padding makes a comfortable tap area without moving the label.
+                                        style={{
+                                            padding: '12px 8px',
+                                            margin: '-12px -8px',
+                                            border: 'none',
+                                            background: 'none',
+                                            color: 'var(--accent)',
+                                            fontSize: 'var(--fs-xs)',
+                                            fontWeight: 500,
+                                        }}
+                                    >
+                                        {action.label}
+                                    </button>
+                                )}
+                                <span className="t-num">{players.length}</span>
+                            </span>
                         </div>
                         <div className="list-section">
                             {players.map((player) => {
@@ -90,13 +118,13 @@ export default function SquadView({ statusGroups, currentPlayerId, onOpenPlayer 
                                             {player.name}
                                             {isMe && (
                                                 <span style={{ marginLeft: 6, fontSize: 'var(--fs-3xs)', color: 'var(--text-3)' }}>
-                                                    (you)
+                                                    ({t('att.you')})
                                                 </span>
                                             )}
                                         </span>
                                         {player.away && (
                                             <span style={{ marginLeft: 'auto', flexShrink: 0 }}>
-                                                <AwayChip label="away" subtle />
+                                                <AwayChip subtle />
                                             </span>
                                         )}
                                     </div>

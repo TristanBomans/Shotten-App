@@ -6,6 +6,7 @@ import { hapticPatterns } from '@/lib/haptic';
 import { useMotmVotes } from '@/lib/motm';
 import { getMotmVotingState, summarizeMotm } from '@/lib/motmRules';
 import type { Match, Player } from '@/lib/mockData';
+import { useLanguage } from '@/lib/i18n';
 
 interface MotmLeaderboardProps {
     matches: Match[];
@@ -16,6 +17,7 @@ interface MotmLeaderboardProps {
 
 /** Season man of the match table: awards first, then votes received. */
 export default function MotmLeaderboard({ matches, players, currentPlayerId, onSelectPlayer }: MotmLeaderboardProps) {
+    const { t } = useLanguage();
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const interval = setInterval(() => setNow(Date.now()), 60_000);
@@ -35,20 +37,20 @@ export default function MotmLeaderboard({ matches, players, currentPlayerId, onS
     if (votable.length === 0) return null;
 
     return (
-        <section style={{ marginTop: 'var(--sp-5)' }} aria-label="Man of the match leaderboard">
+        <section style={{ marginTop: 'var(--sp-5)' }} aria-label={t('mm.title')}>
             <div className="section-label">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     <Award size={13} aria-hidden />
-                    Man of the match
+                    {t('mm.title')}
                 </span>
                 <span className="t-num">
-                    {closedCount} {closedCount === 1 ? 'match' : 'matches'}
+                    {t('c.matches', { count: closedCount })}
                 </span>
             </div>
             <div className="list-section">
                 {rows.length === 0 ? (
                     <div className="row row-static">
-                        <span className="t-caption">{loading ? 'Loading votes…' : 'No votes yet. Vote after the next match.'}</span>
+                        <span className="t-caption">{loading ? t('mm.loading') : t('mm.none')}</span>
                     </div>
                 ) : (
                     rows.map((row, i) => {
@@ -61,7 +63,7 @@ export default function MotmLeaderboard({ matches, players, currentPlayerId, onS
                                     hapticPatterns.tap();
                                     onSelectPlayer?.(row.player.id);
                                 }}
-                                aria-label={`${row.player.name}, ${row.awards} man of the match ${row.awards === 1 ? 'award' : 'awards'}, ${row.votes} votes`}
+                                aria-label={`${t('mm.rowAria', { name: row.player.name, awards: row.awards })}, ${t('c.votes', { count: row.votes })}`}
                                 style={{ minHeight: 48, background: isMe ? 'var(--bg-subtle)' : undefined }}
                             >
                                 <span
@@ -91,7 +93,7 @@ export default function MotmLeaderboard({ matches, players, currentPlayerId, onS
                                         {row.player.name}
                                     </span>
                                     <span className="t-num" style={{ display: 'block', fontSize: 'var(--fs-3xs)', color: 'var(--text-3)', marginTop: 2 }}>
-                                        {row.votes} {row.votes === 1 ? 'vote' : 'votes'} received
+                                        {t('mm.received', { count: row.votes })}
                                     </span>
                                 </span>
                                 <span
@@ -116,7 +118,7 @@ export default function MotmLeaderboard({ matches, players, currentPlayerId, onS
             </div>
             {openCount > 0 && (
                 <p className="t-caption" style={{ padding: '6px 4px 0' }}>
-                    {openCount} {openCount === 1 ? 'vote is' : 'votes are'} still open. Awards count once voting closes.
+                    {t('mm.open', { count: openCount })}
                 </p>
             )}
         </section>

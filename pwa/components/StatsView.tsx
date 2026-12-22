@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Trophy, Megaphone, Sparkles, Armchair, Beer, Ghost, Hourglass, CalendarDays, Clock3 } from 'lucide-react';
 import type { Match, Player } from '@/lib/mockData';
-import { parseDate, parseDateToTimestamp } from '@/lib/dateUtils';
+import { formatMatchDate, formatTimeSafe, parseDate, parseDateToTimestamp } from '@/lib/dateUtils';
 import PlayerDetailPage from './Pages/PlayerDetailPage';
 import RulesPage from './Pages/RulesPage';
 import MotmLeaderboard from './Motm/MotmLeaderboard';
@@ -19,6 +19,7 @@ import { useGoalsData } from '@/lib/useGoals';
 import { buildPlayerWrapped, buildTeamWrapped, isSeasonOver, type WrappedTarget } from '@/lib/wrapped';
 import { useMotmVotes } from '@/lib/motm';
 import { getMotmVotingState, summarizeMotm } from '@/lib/motmRules';
+import { useLanguage, type Translate } from '@/lib/i18n';
 
 interface StatsViewProps {
     matches: Match[];
@@ -183,14 +184,13 @@ function calculatePlayerStats(player: Player, allMatches: Match[], includeForfai
 
 export type PlayerWithStats = Player & { stats: ReturnType<typeof calculatePlayerStats> };
 
-function formatCountdownShort(diffMs: number): { value: string; label: string } {
-    if (diffMs <= 0) return { value: '0', label: 'now' };
-    const mins = Math.floor(diffMs / 60_000);
+function formatCountdownLong(t: Translate, diffMs: number): string {
+    const mins = Math.max(0, Math.floor(diffMs / 60_000));
     const hours = Math.floor(mins / 60);
     const days = Math.floor(hours / 24);
-    if (days > 0) return { value: String(days), label: days === 1 ? 'day' : 'days' };
-    if (hours > 0) return { value: String(hours), label: hours === 1 ? 'hour' : 'hours' };
-    return { value: String(mins), label: mins === 1 ? 'minute' : 'minutes' };
+    if (days > 0) return t('c.days', { count: days });
+    if (hours > 0) return t('c.hours', { count: hours });
+    return t('c.minutes', { count: mins });
 }
 
 export default function StatsView({
@@ -203,6 +203,7 @@ export default function StatsView({
     onSelectPlayer,
     active = true,
 }: StatsViewProps) {
+    const { t } = useLanguage();
     const [internalShowRules, setInternalShowRules] = useState(false);
     const isRulesOpen = showRules ?? internalShowRules;
 
@@ -299,18 +300,12 @@ export default function StatsView({
 
     if (!hasLeaderboardData) {
         const diffMs = nextMatchDate ? nextMatchDate.getTime() - now : null;
-        const short = diffMs != null ? formatCountdownShort(diffMs) : null;
-        const dateStr = nextMatchDate
-            ? nextMatchDate.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
-            : null;
-        const timeStr = nextMatchDate
-            ? nextMatchDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-            : null;
+        const startsIn = diffMs != null ? t('st.startsIn', { time: formatCountdownLong(t, diffMs) }) : undefined;
 
         return (
             <div className="screen">
                 <div className="section-label">
-                    <span>Attendance leaderboard</span>
+                    <span>{t('st.attendance')}</span>
                     <span className="t-num" style={{ opacity: 0.5 }}>{playerStats.length}</span>
                 </div>
 
@@ -342,18 +337,18 @@ export default function StatsView({
                     </span>
 
                     <h2 className="t-title" style={{ marginBottom: 6 }}>
-                        No data yet
+                        {t('st.noData')}
                     </h2>
 
                     {nextMatch && diffMs != null && diffMs > 0 ? (
                         <>
                             <p className="t-body" style={{ maxWidth: 320, marginBottom: 16 }}>
-                                The season hasn&apos;t started yet. Rankings will appear once the first match is played.
+                                {t('st.notStarted')}
                             </p>
 
                             <div
                                 role="timer"
-                                aria-label={`Season starts in ${short?.value} ${short?.label}`}
+                                aria-label={startsIn}
                                 style={{
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -366,7 +361,7 @@ export default function StatsView({
                                 }}
                             >
                                 <Clock3 size={12} style={{ opacity: 0.7 }} aria-hidden />
-                                <span className="t-num">Season starts in {short?.value} {short?.label}</span>
+                                <span className="t-num">{startsIn}</span>
                             </div>
 
                             <div
@@ -415,7 +410,7 @@ export default function StatsView({
                                         className="t-num"
                                         style={{ display: 'block', fontSize: 'var(--fs-3xs)', color: 'var(--text-3)', fontWeight: 600 }}
                                     >
-                                        {dateStr} · {timeStr}
+                                        {formatMatchDate(nextMatchDate)} · {formatTimeSafe(nextMatchDate)}
                                         {nextMatch.location ? ` · ${nextMatch.location}` : ''}
                                     </span>
                                 </span>
@@ -423,7 +418,7 @@ export default function StatsView({
                         </>
                     ) : (
                         <p className="t-body" style={{ maxWidth: 320 }}>
-                            No matches have been played yet. Rankings will appear once results are in.
+                            {t('st.noneplayed')}
                         </p>
                     )}
                 </div>

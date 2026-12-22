@@ -1,5 +1,6 @@
 import type { Match } from './mockData';
 import { parseDate } from './dateUtils';
+import type { Translate } from './i18n';
 
 export type ReminderReason = 'missing' | 'maybe';
 export type ReminderUrgency = 'high' | 'medium' | 'low';
@@ -10,8 +11,10 @@ export interface MatchReminder {
     matchDate: Date;
     reason: ReminderReason;
     urgency: ReminderUrgency;
-    rankLabel: string;
-    message: string;
+    daysLeft: number;
+    /** Translation keys; the message takes `{when}` (see reminderWhen). */
+    labelKey: string;
+    messageKey: string;
 }
 
 export interface NotificationSummary {
@@ -29,60 +32,19 @@ function getUrgency(daysLeft: number): ReminderUrgency {
     return 'low';
 }
 
-function getRankLabel(urgency: ReminderUrgency, reason: ReminderReason): string {
-    if (urgency === 'high') return reason === 'maybe' ? 'Still deciding?' : 'Response needed';
-    if (urgency === 'medium') return reason === 'maybe' ? 'Pick a side' : 'Reminder';
-    return reason === 'maybe' ? 'Make a call' : 'Heads up';
+export function reminderWhen(t: Translate, daysLeft: number): string {
+    if (daysLeft <= 0) return t('rem.today');
+    if (daysLeft === 1) return t('rem.tomorrow');
+    return t('rem.inDays', { n: daysLeft });
 }
 
-function getDaysText(daysLeft: number): string {
-    if (daysLeft <= 0) return 'today';
-    if (daysLeft === 1) return 'tomorrow';
-    return `in ${daysLeft} days`;
+/** "Tomorrow" is about the date, not about 24 hours from now. */
+function calendarDaysBetween(fromTs: number, toTs: number): number {
+    return Math.round((new Date(toTs).setHours(0, 0, 0, 0) - new Date(fromTs).setHours(0, 0, 0, 0)) / DAY_MS);
 }
 
-function buildMessage(matchId: number, reason: ReminderReason, urgency: ReminderUrgency, daysLeft: number): string {
-    const daysText = getDaysText(daysLeft);
-
-    const missingTemplates: Record<ReminderUrgency, string[]> = {
-        high: [
-            `Match is ${daysText} — let us know if you're in.`,
-            `Coach needs your answer ${daysText}.`,
-            `Help the team plan — respond ${daysText}.`,
-        ],
-        medium: [
-            `Don't forget to fill in your attendance ${daysText}.`,
-            `Team is counting on you — answer ${daysText}.`,
-            `A quick response helps everyone plan ${daysText}.`,
-        ],
-        low: [
-            `Match coming up ${daysText}. Mark your calendar.`,
-            `Plan ahead — let us know ${daysText}.`,
-            `Friendly reminder to respond ${daysText}.`,
-        ],
-    };
-
-    const maybeTemplates: Record<ReminderUrgency, string[]> = {
-        high: [
-            `"Maybe" won't cut it — pick in or out ${daysText}.`,
-            `We need a definite answer ${daysText}.`,
-            `Final call: confirm your status ${daysText}.`,
-        ],
-        medium: [
-            `Still on "Maybe"? Time to decide ${daysText}.`,
-            `Help us plan — make a choice ${daysText}.`,
-            `Your team needs clarity ${daysText}.`,
-        ],
-        low: [
-            `No rush, but a definite answer helps ${daysText}.`,
-            `When you're ready, lock in your status.`,
-            `Turn that "Maybe" into a "Yes" or "No".`,
-        ],
-    };
-
-    const templates = reason === 'maybe' ? maybeTemplates[urgency] : missingTemplates[urgency];
-    return templates[matchId % templates.length];
-}
+/** Message variants per reason and urgency (`rem.<reason>.<urgency>.<n>`). */
+const MESSAGE_VARIANTS = 3;
 
 export function buildMatchReminders(
     matches: Match[],
@@ -109,8 +71,8 @@ export function buildMatchReminders(
 
             if (!reason) return null;
 
-            const daysLeft = Math.max(0, Math.ceil((matchTs - nowTs) / DAY_MS));
-            const urgency = getUrgency(daysLeft);
+            const urgency = getUrgency(Math.ceil((matchTs - nowTs) / DAY_MS));
+            const daysLeft = calendarDaysBetween(nowTs, matchTs);
 
             return {
                 matchId: match.id,
@@ -118,8 +80,9 @@ export function buildMatchReminders(
                 matchDate,
                 reason,
                 urgency,
-                rankLabel: getRankLabel(urgency, reason),
-                message: buildMessage(match.id, reason, urgency, daysLeft),
+                daysLeft,
+                labelKey: `rem.label.${reason}.${urgency}`,
+                messageKey: `rem.${reason}.${urgency}.${match.id % MESSAGE_VARIANTS}`,
             };
         })
         .filter((item): item is MatchReminder => item !== null)

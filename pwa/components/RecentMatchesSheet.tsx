@@ -8,6 +8,7 @@ import { isSameTeamName } from '@/lib/teamNameMatching';
 import type { Match } from '@/lib/mockData';
 import Sheet from './ui/Sheet';
 import { EmptyState } from './ui/controls';
+import { useLanguage, type Translate } from '@/lib/i18n';
 
 interface RecentMatchesSheetProps {
     open: boolean;
@@ -27,6 +28,10 @@ type InternalMatchLike = Match & {
     teamName?: string | null;
 };
 
+const RESULT_KEYS: Record<RecentMatchItem['result'], string> = { W: 'home.win', L: 'home.loss', D: 'home.draw' };
+
+const RESULT_LETTER_KEYS: Record<RecentMatchItem['result'], string> = { W: 'lg.w', L: 'lg.l', D: 'lg.d' };
+
 function resultColor(result: RecentMatchItem['result']): string {
     if (result === 'W') return 'var(--ok)';
     if (result === 'L') return 'var(--no)';
@@ -39,13 +44,13 @@ function resultBg(result: RecentMatchItem['result']): string {
     return 'rgb(var(--warn-rgb) / 0.12)';
 }
 
-function formatRelativeTime(dateStr: string): string {
+function formatRelativeTime(t: Translate, dateStr: string): string {
     const date = parseDate(dateStr);
     if (!date) return '--';
 
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
-    if (diffMs < 60 * 1000) return 'Just now';
+    if (diffMs < 60 * 1000) return t('time.justNow');
 
     const diffMinutes = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -58,11 +63,11 @@ function formatRelativeTime(dateStr: string): string {
     );
     const calendarWeeksDiff = Math.floor(calendarDaysDiff / 7);
 
-    if (diffMinutes < 60) return `${diffMinutes}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (calendarDaysDiff === 1) return 'Yesterday';
-    if (calendarDaysDiff < 7) return `${calendarDaysDiff}d ago`;
-    return `${calendarWeeksDiff}w ago`;
+    if (diffMinutes < 60) return t('time.minAgo', { n: diffMinutes });
+    if (diffHours < 24) return t('time.hourAgo', { n: diffHours });
+    if (calendarDaysDiff === 1) return t('time.yesterday');
+    if (calendarDaysDiff < 7) return t('time.dayAgo', { n: calendarDaysDiff });
+    return t('time.weekAgo', { n: calendarWeeksDiff });
 }
 
 function isSameCalendarDay(left: Date, right: Date): boolean {
@@ -151,12 +156,12 @@ function attendanceDotColor(status: ReturnType<typeof getAttendanceStatus>): str
     return 'var(--text-3)';
 }
 
-function attendanceLabel(status: ReturnType<typeof getAttendanceStatus>): string {
-    if (status === 'present') return 'Present';
-    if (status === 'maybe') return 'Maybe';
-    if (status === 'not-present') return 'Absent';
-    return '';
-}
+const ATTENDANCE_LABEL_KEYS: Record<ReturnType<typeof getAttendanceStatus>, string | null> = {
+    present: 'att.in',
+    maybe: 'att.maybe',
+    'not-present': 'att.out',
+    unknown: null,
+};
 
 function isForfaitMatch(match: RecentMatchItem, internalMatches: InternalMatchLike[]): boolean {
     return findInternalMatch(match, internalMatches)?.forfait === true;
@@ -171,6 +176,7 @@ export default function RecentMatchesSheet({
     onClose,
     onSelectMatch,
 }: RecentMatchesSheetProps) {
+    const { t } = useLanguage();
     const handleClose = () => {
         hapticPatterns.tap();
         onClose();
@@ -182,8 +188,8 @@ export default function RecentMatchesSheet({
                 open={open}
                 onClose={handleClose}
                 historyManaged
-                title="Recent matches"
-                subtitle={matches.length > 0 ? `${matches.length} result${matches.length === 1 ? '' : 's'}` : undefined}
+                title={t('hd.recent')}
+                subtitle={matches.length > 0 ? t('hd.results', { count: matches.length }) : undefined}
             >
                 {loading ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -192,13 +198,13 @@ export default function RecentMatchesSheet({
                         ))}
                     </div>
                 ) : matches.length === 0 ? (
-                    <EmptyState icon={<Trophy size={18} />} title="No matches yet" compact />
+                    <EmptyState icon={<Trophy size={18} />} title={t('home.empty')} compact />
                 ) : (
                     <div className="list-section">
                         {matches.map((match) => {
                             const attStatus = getAttendanceStatus(match, internalMatches, playerId);
                             const attColor = attendanceDotColor(attStatus);
-                            const attLabel = attendanceLabel(attStatus);
+                            const attLabelKey = ATTENDANCE_LABEL_KEYS[attStatus];
                             const isRecent = isRecentMatch(match.date);
                             const isForfait = isForfaitMatch(match, internalMatches);
                             const isUpcoming = isUpcomingMatch(match.date);
@@ -245,10 +251,10 @@ export default function RecentMatchesSheet({
                                             position: 'relative',
                                         }}
                                         aria-label={
-                                            isUpcoming ? 'Upcoming' : isForfait ? 'Forfait' : `Result ${match.result}`
+                                            isUpcoming ? t('c.upcoming') : isForfait ? t('c.forfait') : t(RESULT_KEYS[match.result])
                                         }
                                     >
-                                        {isUpcoming ? <Calendar size={13} /> : isForfait ? 'F' : match.result}
+                                        {isUpcoming ? <Calendar size={13} /> : isForfait ? 'F' : t(RESULT_LETTER_KEYS[match.result])}
                                         {isRecent && !isUpcoming && (
                                             <span
                                                 aria-hidden
@@ -294,9 +300,9 @@ export default function RecentMatchesSheet({
                                             }}
                                         >
                                             <span style={{ color: 'var(--text-2)', flexShrink: 0 }}>
-                                                {formatRelativeTime(match.date)}
+                                                {formatRelativeTime(t, match.date)}
                                             </span>
-                                            {attLabel && !isForfait && (
+                                            {attLabelKey && !isForfait && (
                                                 <>
                                                     <span style={{ color: 'var(--text-3)', flexShrink: 0 }} aria-hidden>·</span>
                                                     <span
@@ -318,7 +324,7 @@ export default function RecentMatchesSheet({
                                                                 background: attColor,
                                                             }}
                                                         />
-                                                        {attLabel}
+                                                        {t(attLabelKey)}
                                                     </span>
                                                 </>
                                             )}
@@ -351,7 +357,7 @@ export default function RecentMatchesSheet({
                                                 flexShrink: 0,
                                             }}
                                         >
-                                            {isForfait ? 'Forfait' : match.scoreline}
+                                            {isForfait ? t('c.forfait') : match.scoreline}
                                         </span>
                                     )}
                                     {hasDetail && (

@@ -13,6 +13,7 @@ import AwayChip from '../Absences/AwayChip';
 import { isAutoDeclined } from '@/lib/absences';
 import { ListSection, Row } from '../ui/ListSection';
 import { Avatar, EmptyState, ResponseControl, type AttendanceStatus } from '../ui/controls';
+import { useLanguage } from '@/lib/i18n';
 
 interface RespondAsPlayerPageProps {
     isOpen: boolean;
@@ -34,6 +35,7 @@ function filterUpcoming(matches: Match[]): Match[] {
 }
 
 export default function RespondAsPlayerPage({ isOpen, onClose, match: scopedMatch = null }: RespondAsPlayerPageProps) {
+    const { t } = useLanguage();
     const [step, setStep] = useState<Step>('player');
     const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
     const [localMatches, setLocalMatches] = useState<Match[]>([]);
@@ -151,8 +153,8 @@ export default function RespondAsPlayerPage({ isOpen, onClose, match: scopedMatc
     return (
         <FlowPage
             open={isOpen}
-            title={step === 'player' ? 'Respond as player' : selectedPlayer?.name || ''}
-            subtitle={step === 'player' ? 'Pick who you are answering for' : 'Upcoming matches'}
+            title={step === 'player' ? t('cap.asPlayer') : selectedPlayer?.name || ''}
+            subtitle={step === 'player' ? t('cap.asPlayerSub') : t('c.upcoming')}
             onBack={step === 'matches' ? handleBackToPlayers : onClose}
             onClose={step === 'matches' ? onClose : undefined}
         >
@@ -168,10 +170,10 @@ export default function RespondAsPlayerPage({ isOpen, onClose, match: scopedMatc
                         {playersLoading ? (
                             <div className="flex-center" style={{ gap: 8, padding: '40px 0', color: 'var(--text-3)' }}>
                                 <div className="spinner" />
-                                Loading players...
+                                {t('c.loadingPlayers')}
                             </div>
                         ) : (
-                            <ListSection label="Players">
+                            <ListSection label={t('c.players')}>
                                 {players.map(player => (
                                     <Row
                                         key={player.id}
@@ -195,13 +197,13 @@ export default function RespondAsPlayerPage({ isOpen, onClose, match: scopedMatc
                         {matchesLoading ? (
                             <div className="flex-center" style={{ gap: 8, padding: '40px 0', color: 'var(--text-3)' }}>
                                 <div className="spinner" />
-                                Loading matches...
+                                {t('c.loadingMatches')}
                             </div>
                         ) : localMatches.length === 0 ? (
                             <EmptyState
                                 icon={<Calendar size={20} />}
-                                title="No upcoming matches"
-                                description="This player has no matches to respond to."
+                                title={t('home.emptyUpcoming')}
+                                description={t('cap.noneDesc')}
                             />
                         ) : (
                             <div className="list-section">
@@ -278,6 +280,7 @@ function ScopedResponses({
     playersLoading: boolean;
     subtitle: string;
 }) {
+    const { t } = useLanguage();
     // Optimistic responses on top of what the match already had.
     const [overrides, setOverrides] = useState<Record<number, AttendanceStatus>>({});
     const [updatingPlayerId, setUpdatingPlayerId] = useState<number | null>(null);
@@ -315,19 +318,19 @@ function ScopedResponses({
     return (
         <FlowPage
             open={isOpen}
-            title={`Respond for players`}
+            title={t('mp.respondFor')}
             subtitle={`${match.name.replace(/-/g, ' vs ')} · ${subtitle}`}
             onBack={onClose}
         >
             {playersLoading && squad.length === 0 ? (
                 <div className="flex-center" style={{ gap: 8, padding: '40px 0', color: 'var(--text-3)' }}>
                     <div className="spinner" />
-                    Loading players...
+                    {t('c.loadingPlayers')}
                 </div>
             ) : squad.length === 0 ? (
-                <EmptyState title="No players in this team" />
+                <EmptyState title={t('cap.noPlayers')} />
             ) : (
-                <ListSection label="Squad">
+                <ListSection label={t('mp.squad')}>
                     {squad.map(player => (
                         <div key={player.id} className="row row-static" style={{ minHeight: 52 }}>
                             <Avatar name={player.name} size="xs" />

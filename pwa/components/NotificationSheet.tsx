@@ -2,9 +2,10 @@
 
 import { CheckCircle2 } from 'lucide-react';
 import { formatMatchDate, formatTimeSafe } from '@/lib/dateUtils';
-import type { MatchReminder } from '@/lib/notifications';
+import { reminderWhen, type MatchReminder } from '@/lib/notifications';
 import { hapticPatterns } from '@/lib/haptic';
 import Sheet from './ui/Sheet';
+import { useLanguage } from '@/lib/i18n';
 
 interface NotificationSheetProps {
     open: boolean;
@@ -27,6 +28,7 @@ export default function NotificationSheet({
     onReminderSelect,
     onClose,
 }: NotificationSheetProps) {
+    const { t } = useLanguage();
     const handleClose = () => {
         hapticPatterns.tap();
         onClose();
@@ -36,11 +38,11 @@ export default function NotificationSheet({
         <Sheet
             open={open}
             onClose={handleClose}
-            title="Match reminders"
+            title={t('rem.title')}
             subtitle={
                 totalCount > 0
-                    ? `${totalCount} pending response${totalCount === 1 ? '' : 's'}`
-                    : 'All caught up'
+                    ? t('rem.pending', { count: totalCount })
+                    : t('rem.done')
             }
         >
             {reminders.length === 0 ? (
@@ -61,10 +63,10 @@ export default function NotificationSheet({
                     </span>
                     <span style={{ minWidth: 0 }}>
                         <span style={{ display: 'block', fontWeight: 600, fontSize: 'var(--fs-sm)' }}>
-                            All up to date
+                            {t('rem.done')}
                         </span>
                         <span style={{ display: 'block', fontSize: 'var(--fs-2xs)', color: 'var(--text-3)' }}>
-                            No pending match responses right now.
+                            {t('rem.doneDesc')}
                         </span>
                     </span>
                 </div>
@@ -99,7 +101,7 @@ export default function NotificationSheet({
                                             color: urgencyColor(reminder.urgency),
                                         }}
                                     >
-                                        {reminder.rankLabel}
+                                        {t(reminder.labelKey)}
                                     </span>
                                     <span
                                         className="t-num"
@@ -122,7 +124,7 @@ export default function NotificationSheet({
                                 <span
                                     style={{ display: 'block', fontSize: 'var(--fs-2xs)', color: 'var(--text-2)' }}
                                 >
-                                    {reminder.message}
+                                    {t(reminder.messageKey, { when: reminderWhen(t, reminder.daysLeft) })}
                                 </span>
                             </span>
                         </button>
@@ -132,7 +134,7 @@ export default function NotificationSheet({
 
             {totalCount > reminders.length && (
                 <p className="t-caption" style={{ textAlign: 'center', paddingTop: 10 }}>
-                    +{totalCount - reminders.length} extra reminders hidden for your mental well-being.
+                    {t('rem.hidden', { count: totalCount - reminders.length })}
                 </p>
             )}
         </Sheet>

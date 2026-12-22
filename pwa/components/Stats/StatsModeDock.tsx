@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { hapticPatterns } from '@/lib/haptic';
 import { SegmentedControl } from '../ui/controls';
 import type { StatsMode } from './StatsModeHeader';
+import { useLanguage } from '@/lib/i18n';
 
 interface StatsModeDockProps {
     mode: StatsMode;
@@ -143,6 +144,7 @@ export default function StatsModeDock({ mode, onModeChange, active }: StatsModeD
         });
     }, [active, present]);
 
+    const { t } = useLanguage();
     if (!present || typeof document === 'undefined') return null;
 
     return createPortal(
@@ -153,7 +155,7 @@ export default function StatsModeDock({ mode, onModeChange, active }: StatsModeD
                 <path className="stats-dock-tail-edge" d="M0 0.5 L6.6 6.1 Q8 7.3 9.4 6.1 L16 0.5" />
             </svg>
             <SegmentedControl<StatsMode>
-                aria-label="Leaderboard"
+                aria-label={t('st.title')}
                 appearance="glass"
                 value={mode}
                 onChange={next => {
@@ -161,8 +163,8 @@ export default function StatsModeDock({ mode, onModeChange, active }: StatsModeD
                     onModeChange(next);
                 }}
                 options={[
-                    { value: 'attendance', label: 'Attendance' },
-                    { value: 'goals', label: 'Goals' },
+                    { value: 'attendance', label: t('st.attendance') },
+                    { value: 'goals', label: t('st.goals') },
                 ]}
             />
         </div>,
