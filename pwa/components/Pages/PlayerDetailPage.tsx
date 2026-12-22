@@ -12,6 +12,7 @@ import { StatusChip } from '../ui/controls';
 import PlayerMotmSummary from '../Motm/PlayerMotmSummary';
 import { MatchGoalsBadge, PlayerGoalsSection, WrappedEntrySection } from '../Stats/PlayerGoalsSection';
 import type { PlayerGoalStats } from '@/lib/goals';
+import { useLanguage } from '@/lib/i18n';
 
 interface PlayerDetailPageProps {
     open: boolean;
@@ -25,13 +26,14 @@ interface PlayerDetailPageProps {
 }
 
 const statusConfig = {
-    present: { color: 'var(--ok)', label: 'Present' },
-    maybe: { color: 'var(--warn)', label: 'Maybe' },
-    notPresent: { color: 'var(--no)', label: 'Absent' },
-    ghost: { color: 'var(--tbd)', label: 'Ghost' },
+    present: { color: 'var(--ok)', labelKey: 'att.in' },
+    maybe: { color: 'var(--warn)', labelKey: 'att.maybe' },
+    notPresent: { color: 'var(--no)', labelKey: 'att.out' },
+    ghost: { color: 'var(--tbd)', labelKey: 'att.none' },
 } as const;
 
 export default function PlayerDetailPage({ open, player, rank, onClose, goals, showAssists = false, onOpenWrapped }: PlayerDetailPageProps) {
+    const { t } = useLanguage();
     if (!player?.stats) return null;
 
     const s = player.stats;
@@ -45,7 +47,7 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
 
     const streakValue = s.currentStreakPresent > 0 ? s.currentStreakPresent : s.currentStreakAbsent;
     const streakIsPositive = s.currentStreakPresent > 0;
-    const streakLabel = streakIsPositive ? 'present' : s.currentStreakAbsent > 0 ? 'missed' : 'no streak';
+    const streakLabel = streakIsPositive ? t('pd.streakIn') : t('pd.streakOut');
 
     return (
         <FlowPage
@@ -64,7 +66,7 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
                         {s.attendancePct}%
                     </span>
                     <span className="t-caption t-num">
-                        {s.presentCount} of {s.totalMatches} {s.totalMatches === 1 ? 'match' : 'matches'}
+                        {t('pd.ofMatches', { n: s.presentCount, count: s.totalMatches })}
                     </span>
                 </div>
                 <div
@@ -88,7 +90,7 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
 
                 {nextRank && neededPresent > 0 && (
                     <p className="t-caption" style={{ marginTop: 10 }}>
-                        {neededPresent} more present {neededPresent === 1 ? 'match' : 'matches'} to reach{' '}
+                        {t('pd.toReach', { count: neededPresent })}{' '}
                         <span style={{ color: 'var(--text-2)', fontWeight: 500 }}>
                             {nextRank.name} ({nextRank.minPct}%)
                         </span>
@@ -99,7 +101,7 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
             <PlayerGoalsSection playerName={player.name} goals={goals} showAssists={showAssists} />
 
             {/* Activity */}
-            <ListSection label="Activity">
+            <ListSection label={t('pd.activity')}>
                 <div
                     className="row row-static"
                     style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, paddingTop: 12, paddingBottom: 12 }}
@@ -121,7 +123,7 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
                                     {value}
                                 </span>
                                 <span style={{ display: 'block', fontSize: 'var(--fs-3xs)', fontWeight: 500, color: isZero ? 'var(--text-3)' : cfg.color }}>
-                                    {cfg.label}
+                                    {t(cfg.labelKey)}
                                 </span>
                             </span>
                         );
@@ -138,7 +140,7 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
                         <StatusChip>
                             <Trophy size={11} />
                             <span className="t-num">{s.bestStreak}</span>
-                            best
+                            {t('pd.best')}
                         </StatusChip>
                     </div>
                 )}
@@ -149,10 +151,10 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
             <WrappedEntrySection onOpen={onOpenWrapped} />
 
             {/* Match history */}
-            <ListSection label="Match history">
+            <ListSection label={t('pd.history')}>
                 {s.matchResults.length === 0 ? (
                     <div className="row row-static">
-                        <span className="t-caption">No matches yet.</span>
+                        <span className="t-caption">{t('home.empty')}</span>
                     </div>
                 ) : (
                     s.matchResults.map((result) => {
@@ -184,7 +186,7 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
                                     />
                                 )}
                                 <span style={{ fontSize: 'var(--fs-2xs)', fontWeight: 500, color: cfg.color, flexShrink: 0 }}>
-                                    {cfg.label}
+                                    {t(cfg.labelKey)}
                                 </span>
                             </div>
                         );

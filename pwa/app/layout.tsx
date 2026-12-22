@@ -37,7 +37,7 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
-        <html lang="en" suppressHydrationWarning className={dmSans.variable}>
+        <html lang="nl" suppressHydrationWarning className={dmSans.variable}>
             <head>
                 <link rel="apple-touch-icon" href={process.env.NEXT_PUBLIC_APP_ICON_URL || '/icons/icon-192x192.png'} />
                 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -69,7 +69,8 @@ export default function RootLayout({
                                     newMeta.setAttribute('content', color);
                                     document.head.appendChild(newMeta);
                                 }
-                                var lang = (['nl', 'fr'].indexOf(localStorage.getItem('language')) !== -1) ? localStorage.getItem('language') : 'en';
+                                var stored = localStorage.getItem('language');
+                                var lang = ['en', 'nl', 'fr'].indexOf(stored) !== -1 ? stored : 'nl';
                                 document.documentElement.setAttribute('lang', lang);
                                 document.documentElement.setAttribute(
                                     'data-reduce-motion',

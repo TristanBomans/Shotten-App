@@ -10,8 +10,8 @@ export const LANGUAGES: Language[] = ['en', 'nl', 'fr'];
 export const LANGUAGE_STORAGE_KEY = 'language';
 export const LANGUAGE_EVENT = 'languageChanged';
 
-/** Default when nothing is stored (matches the pre-existing UI language). */
-export const DEFAULT_LANGUAGE: Language = 'en';
+/** Default when nothing is stored. */
+export const DEFAULT_LANGUAGE: Language = 'nl';
 
 export function getLanguage(): Language {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') return DEFAULT_LANGUAGE;

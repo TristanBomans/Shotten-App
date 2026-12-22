@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
+import { WifiOff } from 'lucide-react';
 import { fetchRecentMatchesData, useMatches, useAllPlayers, type ScraperTeam } from '@/lib/useData';
 import { hapticPatterns } from '@/lib/haptic';
 import type { RecentMatchesResponse } from '@/lib/recentMatches';
@@ -17,8 +18,10 @@ import { EmptyState } from './ui/controls';
 import NotificationSheet from './NotificationSheet';
 import RecentMatchesSheet from './RecentMatchesSheet';
 import UnlockDialog from './UnlockDialog';
+import PushPrompt from './PushPrompt';
+import StaleNotice from './StaleNotice';
 import { buildMatchReminders } from '@/lib/notifications';
-import { syncMatchPush } from '@/lib/pushSettings';
+import { claimPushPrompt, syncMatchPush } from '@/lib/pushSettings';
 import { useNav } from '@/lib/navContext';
 import { NavLevelContext } from '@/lib/navHistory';
 import { topIndexOf, type NavEntry, type PageKind } from '@/lib/navStack';
@@ -26,6 +29,9 @@ import type { RecentMatchItem } from '@/lib/recentMatches';
 import NavStackHost from './NavStackHost';
 import { publishPagerProgress } from '@/lib/pagerProgress';
 import { useNow } from '@/lib/useNow';
+import { useLanguage } from '@/lib/i18n';
+import { readKnownLeagues, saveKnownLeagues } from '@/lib/leagues';
+import { getActivePlayerIds } from '@/lib/squadStatus';
 
 interface DashboardProps {
     playerId: number;
@@ -61,12 +67,17 @@ function getVerticalScrollParent(node: HTMLElement): HTMLElement | null {
     return null;
 }
 type ViewType = typeof viewOrder[number];
-const viewTitles: Record<ViewType, string> = {
-    home: 'Matches',
-    stats: 'Leaderboard',
-    league: 'League',
-    settings: 'Settings',
+const viewTitleKeys: Record<ViewType, string> = {
+    home: 'home.title',
+    stats: 'st.title',
+    league: 'lg.title',
+    settings: 'nav.settings',
 };
+
+/** Coming back to the app within this time doesn't refetch. */
+const RESUME_REFRESH_AFTER_MS = 30_000;
+/** Leaves room for the "saved" feedback before the reminders offer slides in. */
+const PUSH_PROMPT_DELAY_MS = 900;
 
 const getLeagueAlias = (league: string) => {
     const lower = league.toLowerCase();
@@ -89,12 +100,14 @@ export default function Dashboard({
     onPlayerManagementOpenChange,
 }: DashboardProps) {
     const { stack, push, pop } = useNav();
-    const { matches, loading, error, fetchMatches, setMatches } = useMatches(playerId);
+    const { t } = useLanguage();
+    const { matches, loading, error, updatedAt, fetchMatches, setMatches } = useMatches(playerId);
     const { players, fetchAllPlayers } = useAllPlayers();
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [isNotificationSheetOpen, setIsNotificationSheetOpen] = useState(false);
     const [selectedLeague, setSelectedLeague] = useState('');
     const [leagueOptions, setLeagueOptions] = useState<string[]>([]);
+    const [knownLeagues, setKnownLeagues] = useState(readKnownLeagues);
     const [leagueTeams, setLeagueTeams] = useState<ScraperTeam[]>([]);
     const [isLeagueSelectorOpen, setIsLeagueSelectorOpen] = useState(false);
     const [focusResponseMatchId, setFocusResponseMatchId] = useState<number | null>(null);
@@ -109,6 +122,10 @@ export default function Dashboard({
         () => typeof window !== 'undefined' && localStorage.getItem('hiddenAdminUnlocked') === 'true'
     );
     const [isUnlockDialogOpen, setIsUnlockDialogOpen] = useState(false);
+    const [isPushPromptOpen, setIsPushPromptOpen] = useState(false);
+    const pushPromptTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [isRetrying, setIsRetrying] = useState(false);
+    const lastFetchRef = useRef(0);
     const bellClickTimestampsRef = useRef<number[]>([]);
     const upcomingRef = useRef<HTMLElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -136,8 +153,8 @@ export default function Dashboard({
         () =>
             fetchRecentMatchesData()
                 .then(setRecentMatches, (recentMatchesError) => {
+                    // Keep whatever was loaded before.
                     console.warn('Failed to fetch recent matches:', recentMatchesError);
-                    setRecentMatches(EMPTY_RECENT_MATCHES);
                 })
                 .finally(() => setLoadingRecentMatches(false)),
         []
@@ -149,13 +166,44 @@ export default function Dashboard({
     }, [loadRecentMatches]);
 
     useEffect(() => {
+        lastFetchRef.current = Date.now();
         fetchMatches();
         fetchAllPlayers();
         void loadRecentMatches(); // loading flag already starts true
     }, [fetchMatches, fetchAllPlayers, loadRecentMatches]);
 
-    // Track whether initial data has ever loaded to prevent skeleton flash on remount
-    if (!hasEverLoaded && !loading && matches.length > 0) {
+    /** Refetch everything on Home without touching what is on screen. */
+    const refreshSilently = useCallback(async () => {
+        lastFetchRef.current = Date.now();
+        await Promise.all([fetchMatches({ silent: true }), fetchAllPlayers(), loadRecentMatches()]);
+    }, [fetchMatches, fetchAllPlayers, loadRecentMatches]);
+
+    // An installed app stays in memory for days: refresh when it comes back.
+    useEffect(() => {
+        const handleVisible = () => {
+            if (document.visibilityState !== 'visible') return;
+            if (Date.now() - lastFetchRef.current < RESUME_REFRESH_AFTER_MS) return;
+            void refreshSilently();
+        };
+        const handleOnline = () => {
+            if (document.visibilityState === 'visible') void refreshSilently();
+        };
+        document.addEventListener('visibilitychange', handleVisible);
+        window.addEventListener('online', handleOnline);
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisible);
+            window.removeEventListener('online', handleOnline);
+        };
+    }, [refreshSilently]);
+
+    const handleRetry = useCallback(async () => {
+        setIsRetrying(true);
+        await refreshSilently();
+        setIsRetrying(false);
+    }, [refreshSilently]);
+
+    // The full skeleton is for the first attempt only, whether it worked or not.
+    if (!hasEverLoaded && !loading) {
         setHasEverLoaded(true);
     }
 
@@ -353,19 +401,19 @@ export default function Dashboard({
             if (scrollToNextTimeoutRef.current) {
                 clearTimeout(scrollToNextTimeoutRef.current);
             }
+            if (pushPromptTimeoutRef.current) {
+                clearTimeout(pushPromptTimeoutRef.current);
+            }
         };
     }, []);
 
     const handleRefresh = useCallback(async () => {
         setIsRefreshing(true);
-        try {
-            await Promise.all([fetchMatches(), fetchAllPlayers(), fetchRecentMatches()]);
-            hapticPatterns.success();
-        } catch {
-            hapticPatterns.error();
-        } finally {
-            setIsRefreshing(false);
-        }
+        lastFetchRef.current = Date.now();
+        const [ok] = await Promise.all([fetchMatches(), fetchAllPlayers(), fetchRecentMatches()]);
+        if (ok) hapticPatterns.success();
+        else hapticPatterns.error();
+        setIsRefreshing(false);
     }, [fetchMatches, fetchAllPlayers, fetchRecentMatches]);
 
     const handleUpdate = async (matchId?: number, newStatus?: 'Present' | 'NotPresent' | 'Maybe') => {
@@ -387,6 +435,10 @@ export default function Dashboard({
                     return match;
                 })
             );
+            // The first answer is the moment reminders make sense: offer them once.
+            if (claimPushPrompt()) {
+                pushPromptTimeoutRef.current = setTimeout(() => setIsPushPromptOpen(true), PUSH_PROMPT_DELAY_MS);
+            }
         } else {
             await fetchMatches();
         }
@@ -411,7 +463,8 @@ export default function Dashboard({
         () => buildMatchReminders(matches, playerId),
         [matches, playerId]
     );
-    const currentTitle = viewTitles[currentView];
+    const activeIds = useMemo(() => getActivePlayerIds(matches, playerId, now), [matches, playerId, now]);
+    const currentTitle = t(viewTitleKeys[currentView]);
     const playerEntry = topEntry(stack, 'player');
     const selectedStatsPlayerId = playerEntry?.id ? parseInt(playerEntry.id, 10) : null;
     const selectedLeagueAlias = useMemo(
@@ -430,7 +483,7 @@ export default function Dashboard({
 
         const now = Date.now();
         bellClickTimestampsRef.current = bellClickTimestampsRef.current.filter(
-            (t) => now - t <= 10_000
+            (clickedAt) => now - clickedAt <= 10_000
         );
         bellClickTimestampsRef.current.push(now);
 
@@ -492,6 +545,8 @@ export default function Dashboard({
         ) ? prev : targetLeagues);
 
         setLeagueTeams(prev => (prev === data.teams ? prev : data.teams));
+        setKnownLeagues(targetLeagues);
+        saveKnownLeagues(targetLeagues);
     }, []);
 
     const openLeagueSelector = useCallback(() => {
@@ -588,103 +643,6 @@ export default function Dashboard({
         if (!showPastMatches) landedOnNextKeyRef.current = null;
     }, [showPastMatches]);
 
-    // Loading state - only show skeleton on initial load when no data yet
-    if (loading && matches.length === 0 && !hasEverLoaded) {
-        return (
-            <>
-                <ScreenHeader
-                    title={currentTitle}
-                    notificationCount={notificationSummary.count}
-                    onNotificationPress={openNotificationSheet}
-                    homeControls={topHomeControls}
-                    leagueControls={topLeagueControls}
-                    statsControls={topStatsControls}
-                />
-                <NotificationSheet
-                    open={isNotificationSheetOpen}
-                    reminders={notificationSummary.items}
-                    totalCount={notificationSummary.count}
-                    onReminderSelect={handleReminderSelect}
-                    onClose={closeNotificationSheet}
-                />
-                <RecentMatchesSheet
-                    open={isRecentMatchesSheetOpen}
-                    loading={loadingRecentMatches}
-                    matches={recentMatches.matches}
-                    recentCount={recentMatches.recentCount}
-                    hasRecentWithin3Days={recentMatches.hasRecentWithin3Days}
-                    playerId={playerId}
-                    internalMatches={matches}
-                    onClose={closeRecentMatchesSheet}
-                    onSelectMatch={handleSelectRecentMatch}
-                />
-                <div className="app-frame">
-                    <div className="screen">
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                            {[...Array(4)].map((_, i) => (
-                                <div key={i} className="panel skeleton" style={{ height: 148 }} />
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </>
-        );
-    }
-
-    // Error state
-    if (error) {
-        return (
-            <>
-                <ScreenHeader
-                    title={currentTitle}
-                    notificationCount={notificationSummary.count}
-                    onNotificationPress={openNotificationSheet}
-                    homeControls={topHomeControls}
-                    leagueControls={topLeagueControls}
-                    statsControls={topStatsControls}
-                />
-                <NotificationSheet
-                    open={isNotificationSheetOpen}
-                    reminders={notificationSummary.items}
-                    totalCount={notificationSummary.count}
-                    onReminderSelect={handleReminderSelect}
-                    onClose={closeNotificationSheet}
-                />
-                <RecentMatchesSheet
-                    open={isRecentMatchesSheetOpen}
-                    loading={loadingRecentMatches}
-                    matches={recentMatches.matches}
-                    recentCount={recentMatches.recentCount}
-                    hasRecentWithin3Days={recentMatches.hasRecentWithin3Days}
-                    playerId={playerId}
-                    internalMatches={matches}
-                    onClose={closeRecentMatchesSheet}
-                    onSelectMatch={handleSelectRecentMatch}
-                />
-                <div className="app-frame">
-                    <div className="screen flex-center" style={{ minHeight: '80dvh' }}>
-                        <motion.div
-                            className="panel"
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            style={{ padding: 28, textAlign: 'center', maxWidth: 360, width: '100%' }}
-                        >
-                            <h2 className="t-title" style={{ marginBottom: 6 }}>
-                                Connection lost
-                            </h2>
-                            <p className="t-body" style={{ marginBottom: 18 }}>
-                                Unable to reach the server. Check your connection.
-                            </p>
-                            <button className="btn btn-primary press" onClick={() => fetchMatches()}>
-                                Try Again
-                            </button>
-                        </motion.div>
-                    </div>
-                </div>
-            </>
-        );
-    }
-
     // Skeleton loading component for refresh
     const SkeletonContent = (
         <div className="screen">
@@ -699,10 +657,21 @@ export default function Dashboard({
     // Home content: the one-page availability board for all upcoming matches.
     const HomeContent = (
         <div className="screen">
-            {boardMatches.length === 0 ? (
+            {error && matches.length === 0 ? (
                 <EmptyState
-                    title={showPastMatches ? 'No matches yet' : 'No upcoming matches'}
-                    description="Check back later or contact the admin."
+                    icon={<WifiOff size={20} />}
+                    title={t('net.lost')}
+                    description={t('net.lostDesc')}
+                    action={
+                        <button className="btn btn-primary press" onClick={() => fetchMatches()}>
+                            {t('net.retry')}
+                        </button>
+                    }
+                />
+            ) : boardMatches.length === 0 ? (
+                <EmptyState
+                    title={showPastMatches ? t('home.empty') : t('home.emptyUpcoming')}
+                    description={t('home.emptyDesc')}
                 />
             ) : (
                 <section ref={upcomingRef}>
@@ -720,6 +689,7 @@ export default function Dashboard({
                                     match={match}
                                     currentPlayerId={playerId}
                                     allPlayers={players}
+                                    activeIds={activeIds}
                                     onUpdate={handleUpdate}
                                     isNext={match.id === heroMatch?.id}
                                     onOpenModal={() => push({ kind: 'match', id: match.id.toString() })}
@@ -731,6 +701,9 @@ export default function Dashboard({
             )}
         </div>
     );
+
+    // The view pager mounts once the first load attempt is over.
+    const isFirstLoad = loading && !hasEverLoaded;
 
     return (
         <>
@@ -764,9 +737,17 @@ export default function Dashboard({
                 playerId={playerId}
                 matches={matches}
                 players={players}
+                activeIds={activeIds}
                 teams={leagueTeams}
                 onMatchUpdate={handleUpdate}
                 focusResponseMatchId={focusResponseMatchId}
+            />
+            <PushPrompt open={isPushPromptOpen} playerId={playerId} onClose={() => setIsPushPromptOpen(false)} />
+            <StaleNotice
+                visible={error !== null && matches.length > 0 && (currentView === 'home' || currentView === 'stats')}
+                updatedAt={updatedAt}
+                busy={isRetrying || isRefreshing}
+                onRetry={handleRetry}
             />
             <UnlockDialog
                 open={isUnlockDialogOpen}
@@ -785,7 +766,7 @@ export default function Dashboard({
                 />
             )}
             <div className="app-frame">
-            <div
+            {isFirstLoad ? SkeletonContent : <div
                 ref={scrollContainerRef}
                 onScroll={handleScroll}
                 className="scrollbar-hide"
@@ -815,7 +796,7 @@ export default function Dashboard({
                     }}
                 >
                     <PullToRefresh onRefresh={handleRefresh}>
-                        {isRefreshing ? SkeletonContent : HomeContent}
+                        {isRefreshing || (loading && matches.length === 0) ? SkeletonContent : HomeContent}
                     </PullToRefresh>
                 </div>
 
@@ -861,6 +842,7 @@ export default function Dashboard({
                         selectedLeague={selectedLeague}
                         onSelectedLeagueChange={setSelectedLeague}
                         onLeagueDataChange={handleLeagueDataChange}
+                        active={currentView === 'league'}
                         onSelectTeam={(id) => push({ kind: 'team', id: id.toString() })}
                     />
                 </div>
@@ -884,10 +866,11 @@ export default function Dashboard({
                             onLogout={onLogout}
                             onPlayerManagementOpenChange={onPlayerManagementOpenChange}
                             isHiddenAdminUnlocked={isHiddenAdminUnlocked}
+                            leagues={knownLeagues}
                         />
                     </NavLevelContext.Provider>
                 </div>
-            </div>
+            </div>}
             </div>
         </>
     );

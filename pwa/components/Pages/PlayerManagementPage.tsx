@@ -7,6 +7,8 @@ import { hapticPatterns } from '@/lib/haptic';
 import type { Player } from '@/lib/mockData';
 import FlowPage from '../ui/FlowPage';
 import LzvLinksSection from './LzvLinksSection';
+import { useLanguage } from '@/lib/i18n';
+import ConfirmDialog from '../ui/ConfirmDialog';
 
 interface PlayerManagementPageProps {
     isOpen: boolean;
@@ -40,7 +42,8 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
     const [editingName, setEditingName] = useState('');
     const [newPlayerName, setNewPlayerName] = useState('');
     const [isAddingNew, setIsAddingNew] = useState(false);
-    const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
+    const [playerToDelete, setPlayerToDelete] = useState<Player | null>(null);
+    const { t } = useLanguage();
     const inputRef = useRef<HTMLInputElement>(null);
     const newInputRef = useRef<HTMLInputElement>(null);
 
@@ -51,7 +54,7 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
         if (!isOpen) {
             setEditingId(null);
             setIsAddingNew(false);
-            setDeleteConfirmId(null);
+            setPlayerToDelete(null);
         }
     }
 
@@ -101,21 +104,22 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
         }
     };
 
-    const handleDelete = async (id: number) => {
+    const handleDelete = async () => {
+        if (!playerToDelete) return;
         hapticPatterns.error();
-        await removePlayer(id);
-        setDeleteConfirmId(null);
+        setPlayerToDelete(null);
+        await removePlayer(playerToDelete.id);
     };
 
     const gridTemplate = `minmax(0, 1fr) ${teams.map(() => '40px').join(' ')} 40px`;
     const teamSubtitle = teams.length === 1
-        ? `${teams[0].name} · tap a name to rename`
-        : 'Tap a name to rename, toggle team membership';
+        ? t('pl.subtitleOne', { team: teams[0].name })
+        : t('pl.subtitle');
 
     return (
         <FlowPage
             open={isOpen}
-            title="Manage players"
+            title={t('set.managePlayers')}
             subtitle={teamSubtitle}
             onBack={onClose}
         >
@@ -137,14 +141,14 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
                             color: 'var(--text-3)',
                         }}
                     >
-                        <div>Name</div>
+                        <div>{t('pl.name')}</div>
                         {teams.map(team => (
                             <div
                                 key={team.id}
                                 title={team.name}
                                 style={{ textAlign: 'center' }}
                             >
-                                {teams.length === 1 ? 'Team' : teamInitials(team.name)}
+                                {teams.length === 1 ? t('pl.team') : teamInitials(team.name)}
                             </div>
                         ))}
                         <div />
@@ -215,7 +219,7 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
                                         className="press"
                                         onClick={() => handleToggleTeam(player, team.id)}
                                         disabled={saving}
-                                        aria-label={`${player.name} in ${team.name}`}
+                                        aria-label={t('pl.inTeam', { name: player.name, team: team.name })}
                                         aria-pressed={isInTeam}
                                         style={{
                                             width: 40,
@@ -236,51 +240,28 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
                             })}
 
                             {/* Delete button */}
-                            {deleteConfirmId === player.id ? (
-                                <button
-                                    className="press"
-                                    onClick={() => handleDelete(player.id)}
-                                    aria-label={`Confirm delete ${player.name}`}
-                                    style={{
-                                        width: 40,
-                                        height: 40,
-                                        borderRadius: 'var(--r-sm)',
-                                        border: 'none',
-                                        background: 'var(--no)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        cursor: 'pointer',
-                                        color: '#fff',
-                                    }}
-                                >
-                                    <Check size={16} />
-                                </button>
-                            ) : (
-                                <button
-                                    className="press"
-                                    onClick={() => {
-                                        hapticPatterns.tap();
-                                        setDeleteConfirmId(player.id);
-                                        setTimeout(() => setDeleteConfirmId(null), 3000);
-                                    }}
-                                    aria-label={`Delete ${player.name}`}
-                                    style={{
-                                        width: 40,
-                                        height: 40,
-                                        borderRadius: 'var(--r-sm)',
-                                        border: '1px solid rgb(var(--no-rgb) / 0.2)',
-                                        background: 'rgb(var(--no-rgb) / 0.1)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        cursor: 'pointer',
-                                        color: 'var(--no)',
-                                    }}
-                                >
-                                    <Trash2 size={16} />
-                                </button>
-                            )}
+                            <button
+                                className="press"
+                                onClick={() => {
+                                    hapticPatterns.tap();
+                                    setPlayerToDelete(player);
+                                }}
+                                aria-label={t('pl.delete', { name: player.name })}
+                                style={{
+                                    width: 40,
+                                    height: 40,
+                                    borderRadius: 'var(--r-sm)',
+                                    border: '1px solid rgb(var(--no-rgb) / 0.2)',
+                                    background: 'rgb(var(--no-rgb) / 0.1)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    color: 'var(--no)',
+                                }}
+                            >
+                                <Trash2 size={16} />
+                            </button>
                         </div>
                     ))}
 
@@ -300,7 +281,7 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
                                 ref={newInputRef}
                                 type="text"
                                 className="field"
-                                placeholder="Player name..."
+                                placeholder={t('pl.placeholder')}
                                 value={newPlayerName}
                                 onChange={(e) => setNewPlayerName(e.target.value)}
                                 onBlur={() => {
@@ -339,7 +320,7 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
                                 }}
                             >
                                 <UserPlus size={16} />
-                                Add new player...
+                                {t('pl.add')}
                             </button>
                         )}
 
@@ -352,7 +333,7 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
                             <button
                                 className="press"
                                 onClick={handleAddNew}
-                                aria-label="Save new player"
+                                aria-label={t('pl.saveNew')}
                                 style={{
                                     width: 40,
                                     height: 40,
@@ -376,6 +357,14 @@ export default function PlayerManagementPage({ isOpen, onClose }: PlayerManageme
             )}
 
             {!loading && isOpen && <LzvLinksSection players={players} />}
+            <ConfirmDialog
+                open={isOpen && playerToDelete !== null}
+                title={t('pl.deleteTitle', { name: playerToDelete?.name ?? '' })}
+                body={t('pl.deleteBody', { name: playerToDelete?.name ?? '' })}
+                confirmLabel={t('c.delete')}
+                onConfirm={() => void handleDelete()}
+                onCancel={() => setPlayerToDelete(null)}
+            />
         </FlowPage>
     );
 }

@@ -2,6 +2,7 @@
 
 import { hapticPatterns } from '@/lib/haptic';
 import type { MatchResult, PlayerWithStats } from '../StatsView';
+import { useLanguage } from '@/lib/i18n';
 
 interface AttendanceLeaderboardProps {
     playerStats: PlayerWithStats[];
@@ -18,10 +19,11 @@ const formDotColor: Record<MatchResult['status'], string> = {
 
 /** Primary stats view: players ranked by attendance %. */
 export default function AttendanceLeaderboard({ playerStats, currentPlayerId, onSelectPlayer }: AttendanceLeaderboardProps) {
+    const { t } = useLanguage();
     return (
         <>
             <div className="section-label">
-                <span>Attendance leaderboard</span>
+                <span>{t('st.attendance')}</span>
                 <span className="t-num">{playerStats.length}</span>
             </div>
             <div className="list-section">
@@ -36,7 +38,7 @@ export default function AttendanceLeaderboard({ playerStats, currentPlayerId, on
                                 hapticPatterns.tap();
                                 onSelectPlayer?.(player.id);
                             }}
-                            aria-label={`${player.name}, rank ${i + 1}, ${player.stats.attendancePct} percent attendance`}
+                            aria-label={t('st.rowAria', { name: player.name, rank: i + 1, pct: player.stats.attendancePct })}
                             style={{
                                 minHeight: 48,
                                 background: isMe ? 'var(--bg-subtle)' : undefined,

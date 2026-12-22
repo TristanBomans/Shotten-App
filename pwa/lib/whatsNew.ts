@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { translate } from './i18n';
 
 export interface Release {
     build?: number;
@@ -191,11 +192,11 @@ export function formatRelativeTime(isoString: string) {
     const calendarWeeksDiff = Math.floor(calendarDaysDiff / 7);
     const calendarMonthsDiff = Math.floor(calendarDaysDiff / 30);
 
-    if (diffMinutes < 1) return 'Just now';
-    if (diffMinutes < 60) return `${diffMinutes}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (calendarDaysDiff === 1) return 'Yesterday';
-    if (calendarDaysDiff < 7) return `${calendarDaysDiff}d ago`;
-    if (calendarWeeksDiff <= 4) return `${calendarWeeksDiff}w ago`;
-    return `${Math.max(1, calendarMonthsDiff)}mo ago`;
+    if (diffMinutes < 1) return translate('time.justNow');
+    if (diffMinutes < 60) return translate('time.minAgo', { n: diffMinutes });
+    if (diffHours < 24) return translate('time.hourAgo', { n: diffHours });
+    if (calendarDaysDiff === 1) return translate('time.yesterday');
+    if (calendarDaysDiff < 7) return translate('time.dayAgo', { n: calendarDaysDiff });
+    if (calendarWeeksDiff <= 4) return translate('time.weekAgo', { n: calendarWeeksDiff });
+    return translate('time.monthAgo', { n: Math.max(1, calendarMonthsDiff) });
 }

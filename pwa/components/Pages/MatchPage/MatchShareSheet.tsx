@@ -5,31 +5,49 @@ import { Calendar, MapPin, Share2, Copy, Check } from 'lucide-react';
 import Sheet from '../../ui/Sheet';
 import { formatMatchDate, formatTimeSafe } from '@/lib/dateUtils';
 import { useLanguage } from '@/lib/i18n';
-import type { Language } from '@/lib/language';
+import { matchLink } from '@/lib/matchLink';
+import type { MatchResult } from '@/lib/mockData';
+import { squadStatusLabel, type SquadStatus } from '@/lib/squadStatus';
 import { hapticPatterns } from '@/lib/haptic';
 
 interface MatchShareSheetProps {
     open: boolean;
     onClose: () => void;
+    matchId: number;
     matchName: string;
     dateObj: Date;
     location?: string;
     counts: { in: number; maybe: number; out: number; noResponse: number };
+    /** Final score, once played. */
+    result: Pick<MatchResult, 'homeScore' | 'awayScore'> | null;
+    forfait: boolean;
+    /** Null once the match can't be answered anymore. */
+    squadStatus: SquadStatus | null;
+    /** Names of players who still have to answer. */
+    waitingFor: string[];
+    /** Above the match page it opens from. */
+    zIndex: number;
 }
 
 /**
- * Shareable match card: a preview of what the recipient gets, with Web Share
- * as the primary action and a copy-to-clipboard fallback.
+ * Shares a match, or reminds whoever hasn't answered: a preview of what the
+ * recipient gets, with Web Share as the primary action and copy as fallback.
  */
 export default function MatchShareSheet({
     open,
     onClose,
+    matchId,
     matchName,
     dateObj,
     location,
     counts,
+    result,
+    forfait,
+    squadStatus,
+    waitingFor,
+    zIndex,
 }: MatchShareSheetProps) {
-    const { lang, t } = useLanguage();
+    const { t } = useLanguage();
     const [copied, setCopied] = useState(false);
     const [shareFailed, setShareFailed] = useState(false);
     // Derived state: reset the action feedback whenever the sheet reopens.
@@ -45,29 +63,35 @@ export default function MatchShareSheet({
     const dateText = formatMatchDate(dateObj);
     const timeText = formatTimeSafe(dateObj);
     // Card and shared text use the same "A vs B" display name.
-    const displayMatchName = matchName.replace(/-/g, ' vs ');
+    const displayMatchName = matchName.replace(/\s*-\s*/g, ' vs ');
 
-    // Response summary + call to action, per language.
-    const shareLines: Record<Language, { counts: string; cta: string }> = {
-        en: {
-            counts: `In: ${counts.in} · Maybe: ${counts.maybe} · Out: ${counts.out} · No response: ${counts.noResponse}`,
-            cta: 'Answer in Shotten!',
-        },
-        nl: {
-            counts: `In: ${counts.in} · Misschien: ${counts.maybe} · Uit: ${counts.out} · Nog geen reactie: ${counts.noResponse}`,
-            cta: 'Geef je antwoord in Shotten!',
-        },
-        fr: {
-            counts: `Présent : ${counts.in} · Peut-être : ${counts.maybe} · Absent : ${counts.out} · Sans réponse : ${counts.noResponse}`,
-            cta: 'Réponds dans Shotten !',
-        },
-    };
-    const line = shareLines[lang] ?? shareLines.en;
-    const shareText =
-        `⚽ ${displayMatchName}\n` +
-        `🗓 ${dateText} · ${timeText}` +
-        (location ? `\n📍 ${location}` : '') +
-        `\n\n${line.counts}\n\n${line.cta}`;
+    const chips = [
+        { tone: 'ok', label: t('att.in'), count: counts.in },
+        { tone: 'warn', label: t('att.maybe'), count: counts.maybe },
+        { tone: 'no', label: t('att.out'), count: counts.out },
+        { tone: 'tbd', label: t('att.none'), count: counts.noResponse },
+    ];
+    const statusLine = squadStatus && (squadStatus.missing > 0
+        ? t('enough.shortLong', { count: squadStatus.missing })
+        : squadStatusLabel(t, squadStatus));
+    const waitingLine = waitingFor.length > 0 ? t('share.waitingFor', { names: waitingFor.join(', ') }) : null;
+    const link = open ? matchLink(matchId) : '';
+
+    const details = [
+        `⚽ ${displayMatchName}${result ? ` · ${result.homeScore}–${result.awayScore}` : ''}`,
+        `🗓 ${dateText} · ${timeText}`,
+        location && `📍 ${location}`,
+        forfait && `🏳️ ${t('c.forfait')}`,
+    ];
+    const squad = [
+        chips.slice(0, 3).map(({ label, count }) => `${label}: ${count}`).join(' · '),
+        statusLine,
+        waitingLine,
+    ];
+    // Only a match people can still answer asks for one; others just get the link.
+    const shareText = [details, squad, [squadStatus ? `${t('share.cta')}: ${link}` : link]]
+        .map((lines) => lines.filter(Boolean).join('\n'))
+        .join('\n\n');
 
     const handleShare = async () => {
         hapticPatterns.tap();
@@ -100,7 +124,7 @@ export default function MatchShareSheet({
     };
 
     return (
-        <Sheet open={open} onClose={onClose} title={t('mp.shareCard')}>
+        <Sheet open={open} onClose={onClose} title={t(waitingFor.length > 0 ? 'enough.remind' : 'mp.shareCard')} zIndex={zIndex}>
             {/* Match card preview */}
             <div
                 className="panel"
@@ -135,11 +159,16 @@ export default function MatchShareSheet({
                         paddingTop: 4,
                     }}
                 >
-                    <span className="chip" data-tone="ok">{`${t('mp.in')} ${counts.in}`}</span>
-                    <span className="chip" data-tone="warn">{`${t('mp.maybe')} ${counts.maybe}`}</span>
-                    <span className="chip" data-tone="no">{`${t('mp.out')} ${counts.out}`}</span>
-                    <span className="chip" data-tone="tbd">{`${t('mp.noResponse')} ${counts.noResponse}`}</span>
+                    {chips.map(({ tone, label, count }) => (
+                        <span key={tone} className="chip" data-tone={tone}>{`${label} ${count}`}</span>
+                    ))}
                 </div>
+                {statusLine && (
+                    <p style={{ fontSize: 'var(--fs-xs)', fontWeight: 600 }}>{statusLine}</p>
+                )}
+                {waitingLine && (
+                    <p className="t-caption" style={{ lineHeight: 1.5 }}>{waitingLine}</p>
+                )}
             </div>
 
             {/* Actions */}
@@ -150,7 +179,7 @@ export default function MatchShareSheet({
                         {t('mp.share')}
                     </span>
                 </button>
-                <button type="button" className="btn" onClick={copyToClipboard}>
+                <button type="button" className="btn btn-quiet" onClick={copyToClipboard}>
                     <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%' }}>
                         {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
                         {copied ? t('mp.copied') : t('mp.copyText')}

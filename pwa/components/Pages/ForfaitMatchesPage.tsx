@@ -9,6 +9,8 @@ import type { Match } from '@/lib/mockData';
 import { parseDate, formatMatchDate } from '@/lib/dateUtils';
 import FlowPage from '../ui/FlowPage';
 import { Switch, StatusChip, EmptyState } from '../ui/controls';
+import { useLanguage } from '@/lib/i18n';
+import ConfirmDialog from '../ui/ConfirmDialog';
 
 interface ForfaitMatchesPageProps {
     isOpen: boolean;
@@ -19,6 +21,8 @@ export default function ForfaitMatchesPage({ isOpen, onClose }: ForfaitMatchesPa
     const [matches, setMatches] = useState<Match[]>([]);
     const [loading, setLoading] = useState(isOpen);
     const [showPast, setShowPast] = useState(false);
+    const [confirmMatch, setConfirmMatch] = useState<Match | null>(null);
+    const { t } = useLanguage();
     const now = useNow();
 
     // Show the spinner again each time the page opens.
@@ -101,7 +105,7 @@ export default function ForfaitMatchesPage({ isOpen, onClose }: ForfaitMatchesPa
                             whiteSpace: 'nowrap',
                         }}
                     >
-                        {match.name || 'Unnamed Match'}
+                        {match.name.replace(/-/g, ' vs ')}
                     </span>
                     <span
                         className="t-num"
@@ -115,13 +119,13 @@ export default function ForfaitMatchesPage({ isOpen, onClose }: ForfaitMatchesPa
                         }}
                     >
                         {dateStr}
-                        {isUpcoming && <StatusChip tone="accent">Upcoming</StatusChip>}
+                        {isUpcoming && <StatusChip tone="accent">{t('c.upcoming')}</StatusChip>}
                     </span>
                 </span>
                 <Switch
                     checked={isForfait}
-                    onChange={() => toggleForfait(match.id, isForfait)}
-                    aria-label={`Forfait ${match.name || 'match'}`}
+                    onChange={() => isForfait ? toggleForfait(match.id, true) : setConfirmMatch(match)}
+                    aria-label={`${t('c.forfait')} ${match.name}`}
                 />
             </div>
         );
@@ -130,8 +134,8 @@ export default function ForfaitMatchesPage({ isOpen, onClose }: ForfaitMatchesPa
     return (
         <FlowPage
             open={isOpen}
-            title="Forfait matches"
-            subtitle="Toggle a match to mark it as forfait"
+            title={t('cap.forfaitPage')}
+            subtitle={t('cap.forfaitPageSub')}
             onBack={onClose}
         >
             {loading ? (
@@ -139,13 +143,13 @@ export default function ForfaitMatchesPage({ isOpen, onClose }: ForfaitMatchesPa
                     <div className="spinner" />
                 </div>
             ) : matches.length === 0 ? (
-                <EmptyState icon={<Flag size={20} />} title="No matches found" />
+                <EmptyState icon={<Flag size={20} />} title={t('home.empty')} />
             ) : (
                 <>
                     {upcoming.length > 0 && (
                         <>
                             <div className="section-label">
-                                <span>Upcoming</span>
+                                <span>{t('c.upcoming')}</span>
                                 <span className="t-num">{upcoming.length}</span>
                             </div>
                             <div className="list-section">{upcoming.map(renderRow)}</div>
@@ -161,7 +165,7 @@ export default function ForfaitMatchesPage({ isOpen, onClose }: ForfaitMatchesPa
                                     setShowPast(prev => !prev);
                                 }}
                             >
-                                <span style={{ flex: 1, fontWeight: 600 }}>Past matches</span>
+                                <span style={{ flex: 1, fontWeight: 600 }}>{t('cap.past')}</span>
                                 <span className="t-num" style={{ color: 'var(--text-3)', fontSize: 'var(--fs-xs)' }}>
                                     {past.length}
                                 </span>
@@ -179,6 +183,17 @@ export default function ForfaitMatchesPage({ isOpen, onClose }: ForfaitMatchesPa
                     )}
                 </>
             )}
+            <ConfirmDialog
+                open={isOpen && confirmMatch !== null}
+                title={t('mp.forfaitTitle')}
+                body={t('mp.forfaitBody', { match: confirmMatch?.name.replace(/-/g, ' vs ') ?? '' })}
+                confirmLabel={t('mp.forfaitConfirm')}
+                onConfirm={() => {
+                    if (confirmMatch) void toggleForfait(confirmMatch.id, false);
+                    setConfirmMatch(null);
+                }}
+                onCancel={() => setConfirmMatch(null)}
+            />
         </FlowPage>
     );
 }

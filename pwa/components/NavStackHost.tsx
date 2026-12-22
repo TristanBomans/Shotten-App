@@ -16,6 +16,8 @@ import { buildRoster } from './MatchBoard/roster';
 import MotmVoteSection from './Motm/MotmVoteSection';
 import { ForfaitNotice } from './ui/controls';
 import type { AttendanceStatus } from './MatchBoard/types';
+import { useLanguage } from '@/lib/i18n';
+import ConfirmDialog from './ui/ConfirmDialog';
 
 interface Slot {
     key: string;
@@ -77,6 +79,8 @@ interface NavStackHostProps {
     playerId: number;
     matches: Match[];
     players: Player[];
+    /** Players who answered at least once this season (null: too early to tell). */
+    activeIds: Set<number> | null;
     teams: ScraperTeam[];
     onMatchUpdate: (matchId: number, status: AttendanceStatus) => void;
     /** Match whose response control should pulse once (opened from a reminder). */
@@ -144,6 +148,7 @@ function MatchStackPage({
     playerId,
     matches,
     players,
+    activeIds,
     onMatchUpdate,
     focusResponseMatchId,
 }: { slot: Slot; isTop: boolean } & NavStackHostProps) {
@@ -151,16 +156,19 @@ function MatchStackPage({
     const close = usePopIfTop(isTop);
     const { updating, updateAttendance } = useUpdateAttendance();
     const [forfaitBusy, setForfaitBusy] = useState(false);
+    const [confirmForfait, setConfirmForfait] = useState(false);
+    const { t } = useLanguage();
 
     const match = matches.find((m) => m.id.toString() === slot.entry.id) ?? null;
-    const roster = useMemo(() => (match ? buildRoster(match, players) : []), [match, players]);
+    const roster = useMemo(() => (match ? buildRoster(match, players, activeIds) : []), [match, players, activeIds]);
     if (!match) return null;
 
     const dateObj = parseDate(match.date) || new Date(0);
     const isFinished = isMatchFinished(dateObj);
     const lzvResultId = isFinished ? match.result?.resultId ?? null : null;
 
-    const handleToggleForfait = async () => {
+    const applyForfait = async () => {
+        setConfirmForfait(false);
         setForfaitBusy(true);
         try {
             await setMatchForfait(match.id, !match.forfait);
@@ -175,8 +183,25 @@ function MatchStackPage({
         }
     };
 
+    // Marking hits the whole team, so ask first. Undoing is harmless.
+    const handleToggleForfait = () => {
+        if (match.forfait) void applyForfait();
+        else setConfirmForfait(true);
+    };
+    const forfaitDialog = (
+        <ConfirmDialog
+            open={confirmForfait && slot.open}
+            title={t('mp.forfaitTitle')}
+            body={t('mp.forfaitBody', { match: match.name.replace(/-/g, ' vs ') })}
+            confirmLabel={t('mp.forfaitConfirm')}
+            onConfirm={() => void applyForfait()}
+            onCancel={() => setConfirmForfait(false)}
+        />
+    );
+
     if (lzvResultId !== null) {
         return (
+            <>
             <LzvMatchDetailPage
                 resultId={lzvResultId}
                 perspectiveTeamId={match.result?.teamLzvId ?? null}
@@ -189,6 +214,8 @@ function MatchStackPage({
                 {match.forfait && <ForfaitNotice finished />}
                 <MotmVoteSection match={match} roster={roster} currentPlayerId={playerId} />
             </LzvMatchDetailPage>
+            {forfaitDialog}
+            </>
         );
     }
 
@@ -205,6 +232,7 @@ function MatchStackPage({
     };
 
     return (
+        <>
         <MatchPage
             match={match}
             dateObj={dateObj}
@@ -229,6 +257,8 @@ function MatchStackPage({
                 forfaitBusy,
             }}
         />
+        {forfaitDialog}
+        </>
     );
 }
 

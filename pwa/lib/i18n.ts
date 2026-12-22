@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import {
+    DEFAULT_LANGUAGE,
     getLanguage,
     setLanguage,
     LANGUAGE_EVENT,
     type Language,
 } from './language';
+import { MESSAGES } from './messages';
 
 /* ==========================================================================
    i18n
@@ -52,7 +54,7 @@ const en: Record<string, string> = {
     'set.updating': 'Updating…',
     'set.haptic': 'Haptic feedback',
     'set.hapticSub': 'Vibration on actions',
-    'set.fullNames': 'Show full names',
+    'set.fullNames': 'Show names',
     'set.fullNamesOn': 'Names visible on cards',
     'set.fullNamesOff': 'Compact attendance on cards',
     'set.pastMatches': 'Show past matches',
@@ -100,7 +102,7 @@ const en: Record<string, string> = {
     // ---- Match page ----
     'mp.squad': 'Squad',
     'mp.opponentTab': 'Opponent',
-    'mp.shareCard': 'Share match card',
+    'mp.shareCard': 'Share match',
     'mp.directions': 'Directions',
     'mp.addCalendar': 'Add to Calendar',
     'mp.opponentPage': 'Opponent team page',
@@ -109,21 +111,11 @@ const en: Record<string, string> = {
     'mp.respondFor': 'Respond for players',
     'mp.undoForfait': 'Undo forfait',
     'mp.markForfait': 'Mark as forfait',
-    'mp.coming': 'Coming',
-    'mp.maybe': 'Maybe',
-    'mp.notComing': 'Not coming',
-    'mp.noResponse': 'No response',
-    'mp.present': 'Present',
-    'mp.absent': 'Absent',
     'mp.forfaitNote': 'This match will not be played.',
-    'mp.awayPeriod': 'Away period',
-    'mp.in': 'In',
-    'mp.out': 'Out',
     'mp.share': 'Share…',
     'mp.copyText': 'Copy text',
     'mp.copied': 'Copied!',
     'mp.copyFailed': 'Could not copy — try sharing instead',
-    'mp.notPlayed': 'Not played yet',
 };
 
 const nl: Record<string, string> = {
@@ -157,17 +149,17 @@ const nl: Record<string, string> = {
     'set.appSection': 'App',
     'set.devSection': 'Developer',
     'set.accountSection': 'Account',
-    'set.notifications': 'Notificaties',
+    'set.notifications': 'Meldingen',
     'set.notifOffSub': 'Aanwezigheids- en aftrapmeldingen',
     'set.notifOnSub': 'Meldingen aan op deze telefoon',
     'set.installFirst': 'Installeer Shotten eerst op je beginscherm',
     'set.updating': 'Bezig met bijwerken…',
     'set.haptic': 'Trilfeedback',
     'set.hapticSub': 'Trillen bij acties',
-    'set.fullNames': 'Volledige namen tonen',
+    'set.fullNames': 'Namen tonen',
     'set.fullNamesOn': 'Namen zichtbaar op kaarten',
     'set.fullNamesOff': 'Compacte aanwezigheid op kaarten',
-    'set.pastMatches': 'Afgelopen matchen tonen',
+    'set.pastMatches': 'Voorbije matchen tonen',
     'set.pastOn': 'Geschiedenis op het bord, scrollt naar de volgende',
     'set.pastOff': 'Alleen komende matchen',
     'set.forfait': 'Forfait-matchen meetellen',
@@ -184,7 +176,7 @@ const nl: Record<string, string> = {
     'set.white': 'Wit',
     'set.whiteDesc': 'Helder licht thema',
     'set.mistral': 'Mistral',
-    'set.mistralDesc': 'Zwart met warme Mistral-oranje',
+    'set.mistralDesc': 'Zwart met warm Mistral-oranje',
     'set.league': 'Standaardcompetitie',
     'set.leagueAuto': 'Automatisch kiezen',
     'set.leagueAutoSub': 'Mechelen heeft voorkeur indien beschikbaar',
@@ -212,30 +204,20 @@ const nl: Record<string, string> = {
     // ---- Matchpagina ----
     'mp.squad': 'Ploeg',
     'mp.opponentTab': 'Tegenstander',
-    'mp.shareCard': 'Deelbare matchkaart',
+    'mp.shareCard': 'Match delen',
     'mp.directions': 'Routebeschrijving',
     'mp.addCalendar': 'Toevoegen aan agenda',
-    'mp.opponentPage': 'Tegenstander-pagina',
+    'mp.opponentPage': 'Pagina tegenstander',
     'mp.viewOnLzv': 'Tegenstander op LZV Cup',
-    'mp.captain': 'Kaptein',
+    'mp.captain': 'Kapitein',
     'mp.respondFor': 'Antwoorden voor spelers',
     'mp.undoForfait': 'Forfait ongedaan maken',
     'mp.markForfait': 'Als forfait markeren',
-    'mp.coming': 'Komt',
-    'mp.maybe': 'Misschien',
-    'mp.notComing': 'Komt niet',
-    'mp.noResponse': 'Nog geen reactie',
-    'mp.present': 'Aanwezig',
-    'mp.absent': 'Afwezig',
     'mp.forfaitNote': 'Deze match wordt niet gespeeld.',
-    'mp.awayPeriod': 'Afwezige periode',
-    'mp.in': 'In',
-    'mp.out': 'Uit',
     'mp.share': 'Delen…',
     'mp.copyText': 'Tekst kopiëren',
     'mp.copied': 'Gekopieerd!',
     'mp.copyFailed': 'Kopiëren mislukt — probeer te delen',
-    'mp.notPlayed': 'Nog niet gespeeld',
 };
 
 const fr: Record<string, string> = {
@@ -276,7 +258,7 @@ const fr: Record<string, string> = {
     'set.updating': 'Mise à jour…',
     'set.haptic': 'Retour haptique',
     'set.hapticSub': 'Vibration lors des actions',
-    'set.fullNames': 'Afficher les noms complets',
+    'set.fullNames': 'Afficher les noms',
     'set.fullNamesOn': 'Noms visibles sur les cartes',
     'set.fullNamesOff': 'Présence compacte sur les cartes',
     'set.pastMatches': 'Afficher les matchs passés',
@@ -324,7 +306,7 @@ const fr: Record<string, string> = {
     // ---- Page match ----
     'mp.squad': 'Équipe',
     'mp.opponentTab': 'Adversaire',
-    'mp.shareCard': 'Carte de match partageable',
+    'mp.shareCard': 'Partager le match',
     'mp.directions': 'Itinéraire',
     'mp.addCalendar': 'Ajouter au calendrier',
     'mp.opponentPage': 'Page de l’équipe adverse',
@@ -333,32 +315,45 @@ const fr: Record<string, string> = {
     'mp.respondFor': 'Répondre pour d’autres joueurs',
     'mp.undoForfait': 'Annuler le forfait',
     'mp.markForfait': 'Marquer comme forfait',
-    'mp.coming': 'Vient',
-    'mp.maybe': 'Peut-être',
-    'mp.notComing': 'Ne vient pas',
-    'mp.noResponse': 'Pas de réponse',
-    'mp.present': 'Présent',
-    'mp.absent': 'Absent',
     'mp.forfaitNote': 'Ce match ne sera pas joué.',
-    'mp.awayPeriod': 'Période d’absence',
-    'mp.in': 'Présent',
-    'mp.out': 'Absent',
     'mp.share': 'Partager…',
     'mp.copyText': 'Copier le texte',
     'mp.copied': 'Copié !',
     'mp.copyFailed': 'Copie impossible — essaie de partager',
-    'mp.notPlayed': 'Pas encore joué',
 };
 
 const dictionaries: Record<Language, Record<string, string>> = { en, nl, fr };
+for (const [key, [enText, nlText, frText]] of Object.entries(MESSAGES)) {
+    en[key] = enText;
+    nl[key] = nlText;
+    fr[key] = frText;
+}
 
-/** Translate a key for a language, substituting `{name}` placeholders. */
-export function translateFor(language: Language, key: string, vars?: Record<string, string | number>): string {
-    const raw = dictionaries[language][key] ?? dictionaries.en[key] ?? key;
+export type TranslateVars = Record<string, string | number>;
+export type Translate = (key: string, vars?: TranslateVars) => string;
+
+/**
+ * Translate a key for a language, substituting `{name}` placeholders.
+ * "one | many" strings pick their half by the `count` variable.
+ */
+export function translateFor(language: Language, key: string, vars?: TranslateVars): string {
+    let raw = dictionaries[language][key] ?? dictionaries.en[key] ?? key;
     if (!vars) return raw;
+    if (typeof vars.count === 'number' && raw.includes(' | ')) {
+        const [one, many] = raw.split(' | ');
+        raw = Math.abs(vars.count) === 1 ? one : many;
+    }
     return raw.replace(/\{(\w+)\}/g, (match, name: string) =>
         Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match,
     );
+}
+
+/** Translate in the current language, for code outside React. */
+export const translate: Translate = (key, vars) => translateFor(getLanguage(), key, vars);
+
+function subscribe(onChange: () => void) {
+    window.addEventListener(LANGUAGE_EVENT, onChange);
+    return () => window.removeEventListener(LANGUAGE_EVENT, onChange);
 }
 
 /**
@@ -366,29 +361,7 @@ export function translateFor(language: Language, key: string, vars?: Record<stri
  * provides a `t(key, vars)` helper bound to the active language.
  */
 export function useLanguage() {
-    const [lang, setLocal] = useState<Language>('en');
-
-    useEffect(() => {
-        setLocal(getLanguage());
-        const onChange = () => setLocal(getLanguage());
-        window.addEventListener(LANGUAGE_EVENT, onChange);
-        return () => window.removeEventListener(LANGUAGE_EVENT, onChange);
-    }, []);
-
-    // Only the plural pair in `set.newReleases` needs a pipe split.
-    const t = useCallback(
-        (key: string, vars?: Record<string, string | number>) => {
-            const count = vars?.count;
-            const raw = translateFor(lang, key, vars);
-            if (typeof count === 'number' && raw.includes('|')) {
-                const parts = raw.split(/\s*\|\s*/);
-                const branch = Math.abs(count) === 1 ? parts[0] : parts[parts.length - 1];
-                return branch;
-            }
-            return raw;
-        },
-        [lang],
-    );
-
+    const lang = useSyncExternalStore(subscribe, getLanguage, () => DEFAULT_LANGUAGE);
+    const t = useCallback<Translate>((key, vars) => translateFor(lang, key, vars), [lang]);
     return { lang, t, changeLanguage: setLanguage };
 }

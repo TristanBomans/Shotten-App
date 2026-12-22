@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Check, ChevronRight } from 'lucide-react';
+import { Search, Check, ChevronRight, WifiOff } from 'lucide-react';
 import { usePlayers, useTeams, createPlayer } from '@/lib/useData';
 import type { Player } from '@/lib/mockData';
 import { useLanguage } from '@/lib/i18n';
@@ -14,12 +14,15 @@ interface PlayerSelectProps {
 }
 
 export default function PlayerSelect({ onSelect }: PlayerSelectProps) {
-    const { players, loading, fetchPlayers } = usePlayers();
+    const { players, loading, error, fetchPlayers } = usePlayers();
     const { teams, fetchTeams } = useTeams();
     const { t } = useLanguage();
     // The last profile used on this device, remembered across sign-outs so the
     // picker can pin it at the top of the list.
-    const [lastPlayerId, setLastPlayerId] = useState<number | null>(null);
+    const [lastPlayerId] = useState(() => {
+        const stored = parseInt((typeof window !== 'undefined' && localStorage.getItem('lastPlayerId')) || '', 10);
+        return Number.isNaN(stored) ? null : stored;
+    });
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [newPlayerName, setNewPlayerName] = useState('');
@@ -30,17 +33,17 @@ export default function PlayerSelect({ onSelect }: PlayerSelectProps) {
     useEffect(() => {
         fetchPlayers();
         fetchTeams();
-        const storedLast = localStorage.getItem('lastPlayerId');
-        if (storedLast) setLastPlayerId(parseInt(storedLast, 10));
     }, [fetchPlayers, fetchTeams]);
 
     // Default: assign the first player to all teams once teams are loaded
     // (adjusted during render; settles once the selection is non-empty)
     if (teams.length > 0 && newPlayerTeamIds.length === 0) {
-        setNewPlayerTeamIds(teams.map((t) => t.id));
+        setNewPlayerTeamIds(teams.map((team) => team.id));
     }
 
-    const isFirstUser = !loading && players.length === 0;
+    // A failed request also leaves the list empty: that is not a first launch.
+    const loadFailed = !loading && error !== null && players.length === 0;
+    const isFirstUser = !loading && !loadFailed && players.length === 0;
 
     const handleCreateFirstPlayer = async () => {
         const name = newPlayerName.trim();
@@ -189,6 +192,25 @@ export default function PlayerSelect({ onSelect }: PlayerSelectProps) {
                                 </div>
                             ))}
                         </div>
+                    ) : loadFailed ? (
+                        <EmptyState
+                            icon={<WifiOff size={20} />}
+                            title={t('ps.loadFailed')}
+                            description={t('net.lostDesc')}
+                            action={
+                                <button
+                                    type="button"
+                                    className="btn btn-primary press"
+                                    onClick={() => {
+                                        hapticPatterns.tap();
+                                        fetchPlayers();
+                                        fetchTeams();
+                                    }}
+                                >
+                                    {t('net.retry')}
+                                </button>
+                            }
+                        />
                     ) : isFirstUser ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}>
                             <EmptyState

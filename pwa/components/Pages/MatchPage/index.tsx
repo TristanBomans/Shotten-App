@@ -19,6 +19,9 @@ import SquadView from './SquadView';
 import OpponentView from './OpponentView';
 import MatchShareSheet from './MatchShareSheet';
 import { useLanguage } from '@/lib/i18n';
+import { getSquadStatus } from '@/lib/squadStatus';
+import { useNow } from '@/lib/useNow';
+import SquadStatusPanel from './SquadStatusPanel';
 import { MatchScoreboard } from '../../MatchBoard/MatchResult';
 import MotmVoteSection from '../../Motm/MotmVoteSection';
 import AwayChip from '../../Absences/AwayChip';
@@ -169,13 +172,17 @@ export default function MatchPage({
     const present = roster.filter(p => p.status === 'Present');
     const maybe = roster.filter(p => p.status === 'Maybe');
     const absent = roster.filter(p => p.status === 'NotPresent');
-    const unknown = roster.filter(p => p.status === 'Unknown');
+    const unknown = roster.filter(p => p.status === 'Unknown' && !p.inactive);
+    const inactive = roster.filter(p => p.inactive);
+    const now = useNow();
+    const squadStatus = !isFinished && !match.forfait ? getSquadStatus(present.length, dateObj, now) : null;
 
     const statusGroups: StatusGroup[] = [
-        { title: isFinished ? t('mp.present') : t('mp.coming'), players: present, color: 'var(--ok)' },
-        { title: t('mp.maybe'), players: maybe, color: 'var(--warn)' },
-        { title: isFinished ? t('mp.absent') : t('mp.notComing'), players: absent, color: 'var(--no)' },
-        { title: t('mp.noResponse'), players: unknown, color: 'var(--tbd)' },
+        { title: t('att.in'), players: present, color: 'var(--ok)' },
+        { title: t('att.maybe'), players: maybe, color: 'var(--warn)' },
+        { title: t('att.out'), players: absent, color: 'var(--no)' },
+        { title: t('att.none'), players: unknown, color: 'var(--tbd)' },
+        { title: t('att.inactive'), hint: t('att.inactiveHint'), players: inactive, color: 'var(--text-3)' },
     ];
 
     // Current user status for calendar
@@ -183,9 +190,9 @@ export default function MatchPage({
     const calendarTitle = myStatus === 'Present' ? `${match.name} (Confirmed ✅)` : match.name;
 
     // Determine opponent team (the team that isn't ours)
-    const teams = match.name.split('-').map(t => t.trim());
+    const teams = match.name.split('-').map(name => name.trim());
     const ownTeam = match.teamName || teams[0] || null;
-    const opponentTeam = teams.find(t => ownTeam && !isSameTeamName(t, ownTeam)) || teams[1] || null;
+    const opponentTeam = teams.find(name => ownTeam && !isSameTeamName(name, ownTeam)) || teams[1] || null;
 
     // Fetch opponent team data
     const {
@@ -244,7 +251,7 @@ export default function MatchPage({
                     onClick={(e) => e.stopPropagation()}
                     role="dialog"
                     aria-modal="true"
-                    aria-label={`Match ${match.name.replace(/-/g, ' versus ')}`}
+                    aria-label={`Match ${match.name.replace(/-/g, ' vs ')}`}
                 >
                     {/* Header */}
                     <div className="flow-header">
@@ -255,7 +262,7 @@ export default function MatchPage({
                                     hapticPatterns.tap();
                                     onClose();
                                 }}
-                                aria-label="Back"
+                                aria-label={t('c.back')}
                             >
                                 <ChevronLeft size={18} />
                             </button>
@@ -291,7 +298,7 @@ export default function MatchPage({
                                     hapticPatterns.tap();
                                     setShowMenu(prev => !prev);
                                 }}
-                                aria-label="More"
+                                aria-label={t('c.more')}
                                 aria-expanded={showMenu}
                                 style={showMenu ? { background: 'var(--bg-subtle-strong)', color: 'var(--text-1)' } : undefined}
                             >
@@ -304,7 +311,7 @@ export default function MatchPage({
                             <div className="flow-header-tabs">
                                 <SegmentedControl
                                     pagerRef={scrollRef}
-                                    aria-label="Match views"
+                                    aria-label={t('mp.views')}
                                     value={activeTab}
                                     onChange={(tab) => {
                                         hapticPatterns.tap();
@@ -356,6 +363,13 @@ export default function MatchPage({
                                     <MotmVoteSection match={match} roster={roster} currentPlayerId={currentPlayerId} />
                                 )}
                                 {match.forfait && <ForfaitNotice finished={isFinished} />}
+                                {squadStatus && (
+                                    <SquadStatusPanel
+                                        status={squadStatus}
+                                        waitingCount={unknown.length}
+                                        onRemind={() => setShowShare(true)}
+                                    />
+                                )}
                                 <SquadView statusGroups={statusGroups} currentPlayerId={currentPlayerId} onOpenPlayer={onOpenPlayer} />
                             </div>
                         </div>
@@ -390,7 +404,7 @@ export default function MatchPage({
                             updating={respondUpdating}
                             onSelect={onRespond}
                             highlight={highlightResponse}
-                            note={roster.find(p => p.id === currentPlayerId)?.away ? <AwayChip label={t('mp.awayPeriod')} /> : undefined}
+                            note={roster.find(p => p.id === currentPlayerId)?.away ? <AwayChip /> : undefined}
                         />
                     )}
 
@@ -500,12 +514,18 @@ export default function MatchPage({
 
                     {/* Shareable match card */}
                     <MatchShareSheet
+                        zIndex={zBase + 5}
                         open={showShare}
                         onClose={() => setShowShare(false)}
+                        matchId={match.id}
                         matchName={match.name}
                         dateObj={dateObj}
                         location={match.location}
                         counts={{ in: present.length, maybe: maybe.length, out: absent.length, noResponse: unknown.length }}
+                        result={isFinished ? match.result ?? null : null}
+                        forfait={match.forfait === true}
+                        squadStatus={squadStatus}
+                        waitingFor={squadStatus ? unknown.map(p => p.name) : []}
                     />
 
                     {/* Full Screen Image Overlay */}
@@ -541,7 +561,7 @@ export default function MatchPage({
                                         hapticPatterns.tap();
                                         setShowImage(false);
                                     }}
-                                    aria-label="Close image"
+                                    aria-label={t('c.close')}
                                     style={{ position: 'absolute', top: 'calc(var(--safe-top) + 16px)', right: 16 }}
                                 >
                                     <X size={16} />

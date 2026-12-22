@@ -5,6 +5,7 @@ import { hapticPatterns } from '@/lib/haptic';
 import { RANKS } from '../StatsView';
 import FlowPage from '../ui/FlowPage';
 import { ListSection } from '../ui/ListSection';
+import { useLanguage } from '@/lib/i18n';
 
 interface RulesPageProps {
     open: boolean;
@@ -12,31 +13,30 @@ interface RulesPageProps {
 }
 
 const attendanceEffects = [
-    { icon: Check, label: 'Present', effect: 'Counts toward %', color: 'var(--ok)' },
-    { icon: HelpCircle, label: 'Maybe', effect: 'Lowers %', color: 'var(--warn)' },
-    { icon: X, label: 'Absent', effect: 'Lowers %', color: 'var(--no)' },
-    { icon: Ghost, label: 'Ghost', effect: 'Lowers %', color: 'var(--tbd)' },
+    { icon: Check, labelKey: 'att.in', effectKey: 'rl.counts', color: 'var(--ok)' },
+    { icon: HelpCircle, labelKey: 'att.maybe', effectKey: 'rl.lowers', color: 'var(--warn)' },
+    { icon: X, labelKey: 'att.out', effectKey: 'rl.lowers', color: 'var(--no)' },
+    { icon: Ghost, labelKey: 'att.none', effectKey: 'rl.lowers', color: 'var(--tbd)' },
 ];
 
 export default function RulesPage({ open, onClose }: RulesPageProps) {
+    const { t } = useLanguage();
     return (
         <FlowPage
             open={open}
-            title="How it works"
+            title={t('rl.title')}
             onBack={() => {
                 hapticPatterns.tap();
                 onClose();
             }}
         >
             <p className="t-body" style={{ marginBottom: 16, padding: '0 4px' }}>
-                Your rank is determined by your attendance rate — the percentage of
-                matches you show up for. Forfait matches are left out, unless you
-                switch on &ldquo;Count forfait matches&rdquo; in Settings.
+                {t('rl.body')}
             </p>
 
-            <ListSection label="Attendance">
-                {attendanceEffects.map(({ icon: Icon, label, effect, color }) => (
-                    <div key={label} className="row row-static" style={{ minHeight: 46 }}>
+            <ListSection label={t('st.attendance')}>
+                {attendanceEffects.map(({ icon: Icon, labelKey, effectKey, color }) => (
+                    <div key={labelKey} className="row row-static" style={{ minHeight: 46 }}>
                         <span
                             className="flex-center"
                             style={{
@@ -51,13 +51,13 @@ export default function RulesPage({ open, onClose }: RulesPageProps) {
                         >
                             <Icon size={14} strokeWidth={2.5} />
                         </span>
-                        <span style={{ flex: 1, fontSize: 'var(--fs-sm)', fontWeight: 500 }}>{label}</span>
-                        <span style={{ fontSize: 'var(--fs-2xs)', fontWeight: 600, color }}>{effect}</span>
+                        <span style={{ flex: 1, fontSize: 'var(--fs-sm)', fontWeight: 500 }}>{t(labelKey)}</span>
+                        <span style={{ fontSize: 'var(--fs-2xs)', fontWeight: 600, color }}>{t(effectKey)}</span>
                     </div>
                 ))}
             </ListSection>
 
-            <ListSection label="Ranks">
+            <ListSection label={t('rl.ranks')}>
                 {RANKS.map((rank, index) => (
                     <div key={rank.name} className="row row-static" style={{ minHeight: 46 }}>
                         <span

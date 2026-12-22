@@ -40,8 +40,6 @@ export function parseDateToTimestamp(dateStr: string | Date | null | undefined):
     return date ? date.getTime() : 0;
 }
 
-/** Locale for user-facing dates, following the app language (en/nl/fr). */
-
 /**
  * Format a date safely, returning fallback if invalid
  */

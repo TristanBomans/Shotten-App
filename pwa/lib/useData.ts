@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, type SetStateAction } from 'react';
 import {
     MOCK_PLAYERS,
     MOCK_MATCHES,
@@ -13,6 +13,7 @@ import {
 import { API_BASE_URL } from './config';
 import { parseDateToTimestamp } from './dateUtils';
 import type { RecentMatchesResponse } from './recentMatches';
+import { translate } from './i18n';
 
 // =============================================================================
 // CONFIGURATION
@@ -201,54 +202,52 @@ export function usePlayers() {
  * Hook to fetch matches for a player
  */
 export function useMatches(playerId: number | null) {
-    const [matches, setMatches] = useState<Match[]>([]);
+    const [matches, setMatchesState] = useState<Match[]>([]);
     const [loading, setLoading] = useState(true);
+    /** Set while the last fetch failed. `matches` keeps whatever was loaded before. */
     const [error, setError] = useState<string | null>(null);
+    const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+    // Bumped by local edits, so a fetch that started before one can't undo it.
+    const editVersion = useRef(0);
 
-    const fetchMatches = useCallback(async (options?: { silent?: boolean }) => {
+    const setMatches = useCallback((update: SetStateAction<Match[]>) => {
+        editVersion.current += 1;
+        setMatchesState(update);
+    }, []);
+
+    /** Resolves to false when the fetch failed. `silent` skips the loading state. */
+    const fetchMatches = useCallback(async (options?: { silent?: boolean }): Promise<boolean> => {
         const silent = options?.silent ?? false;
 
         if (!playerId) {
-            setMatches([]);
-            if (!silent) {
-                setLoading(false);
-            }
-            return;
+            setMatchesState([]);
+            if (!silent) setLoading(false);
+            return true;
         }
 
-        if (!silent) {
-            setLoading(true);
-            setError(null);
-        }
+        if (!silent) setLoading(true);
 
         try {
-            if (getUseMockData()) {
-                await new Promise(r => setTimeout(r, 400));
-                setMatches(getMatchesForPlayer(playerId));
-            } else {
-                const res = await fetch(`${API_BASE_URL}/api/Matches?playerId=${playerId}`);
-                if (!res.ok) throw new Error('Failed to fetch matches');
-                const data = await res.json();
-                data.sort((a: Match, b: Match) =>
-                    parseDateToTimestamp(a.date) - parseDateToTimestamp(b.date)
-                );
-                setMatches(data);
-            }
+            let version: number;
+            let data: Match[];
+            do {
+                version = editVersion.current;
+                data = await fetchPlayerMatchesData(playerId);
+            } while (version !== editVersion.current);
+            setMatchesState(data);
+            setUpdatedAt(Date.now());
             setError(null);
+            return true;
         } catch (e) {
-            if (!silent) {
-                setError(e instanceof Error ? e.message : 'Unknown error');
-            } else {
-                console.warn('Silent match refresh failed:', e);
-            }
+            console.warn('Failed to fetch matches:', e);
+            setError(e instanceof Error ? e.message : 'Unknown error');
+            return false;
         } finally {
-            if (!silent) {
-                setLoading(false);
-            }
+            if (!silent) setLoading(false);
         }
     }, [playerId]);
 
-    return { matches, loading, error, fetchMatches, setMatches };
+    return { matches, loading, error, updatedAt, fetchMatches, setMatches };
 }
 
 /**
@@ -269,8 +268,9 @@ export function useAllPlayers() {
                 if (!res.ok) throw new Error('Failed to fetch players');
                 setPlayers(await res.json());
             }
-        } catch {
-            setPlayers([]);
+        } catch (e) {
+            // Keep the players we had: a failed refresh shouldn't empty the rosters.
+            console.warn('Failed to fetch players:', e);
         } finally {
             setLoading(false);
         }
@@ -477,7 +477,7 @@ export function usePlayerManagement() {
             setPlayers(prev => [...prev, newPlayer].sort((a, b) => a.name.localeCompare(b.name)));
         } catch (e) {
             console.error('Failed to add player:', e);
-            alert('Error adding player. Please try again.');
+            alert(translate('pl.addFailed'));
         } finally {
             setSaving(false);
         }
@@ -499,7 +499,7 @@ export function usePlayerManagement() {
             console.error('Failed to update player:', e);
             // Rollback on error
             setPlayers(previousPlayers);
-            alert('Error updating player. Please try again.');
+            alert(translate('pl.updateFailed'));
         } finally {
             setSaving(false);
         }
@@ -519,7 +519,7 @@ export function usePlayerManagement() {
             console.error('Failed to delete player:', e);
             // Rollback on error
             setPlayers(previousPlayers);
-            alert('Error deleting player. Please try again.');
+            alert(translate('pl.deleteFailed'));
         } finally {
             setSaving(false);
         }

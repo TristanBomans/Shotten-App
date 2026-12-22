@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { Check, LogOut, Database, Wifi, WifiOff, Bell, Smartphone, RefreshCw, Users, UserCog, Trophy, Palette, Flag, User, History, Languages, Minimize2 } from 'lucide-react';
-import { getUseMockData, setUseMockData, fetchAllScraperTeams } from '@/lib/useData';
-import { disableMatchPush, enableMatchPush } from '@/lib/pushSettings';
+import { getUseMockData, setUseMockData } from '@/lib/useData';
+import { NOTIFICATIONS_PREF_EVENT, disableMatchPush, enableMatchPush, setNotificationsPref } from '@/lib/pushSettings';
 import { isWebPushSupported } from '@/lib/webPushClient';
 import { hapticPatterns } from '@/lib/haptic';
 import { formatRelativeTime, useWhatsNew } from '@/lib/whatsNew';
@@ -19,8 +19,8 @@ import { Switch } from './ui/controls';
 import Sheet from './ui/Sheet';
 import { useNav } from '@/lib/navContext';
 import type { NavEntry, PageKind } from '@/lib/navStack';
-import { useLanguage } from '@/lib/i18n';
-import { getLanguage, type Language } from '@/lib/language';
+import { useLanguage, type Translate } from '@/lib/i18n';
+import type { Language } from '@/lib/language';
 import { useReduceMotionPref } from '@/lib/motionSettings';
 
 interface SettingsViewProps {
@@ -29,6 +29,8 @@ interface SettingsViewProps {
     playerName?: string;
     onPlayerManagementOpenChange?: (isOpen: boolean) => void;
     isHiddenAdminUnlocked?: boolean;
+    /** Leagues our team plays in; known once the League tab has been opened. */
+    leagues: string[];
 }
 
 /** Settings-owned pages: open when anywhere in the stack (legacy `respond` without a match id only). */
@@ -36,7 +38,7 @@ const isOpenIn = (stack: NavEntry[], kind: PageKind) =>
     stack.some((entry) => entry.kind === kind && (kind !== 'respond' || !entry.id));
 
 function getVersionSubtitle(
-    t: (key: string, vars?: Record<string, string | number>) => string,
+    t: Translate,
     { build, latestDate, unseenCount }: ReturnType<typeof useWhatsNew>,
 ) {
     if (build === null || !latestDate) return t('set.viewChangelog');
@@ -47,10 +49,11 @@ function getVersionSubtitle(
     return t('set.version', { build, when: updated });
 }
 
-const themeLabels: Record<string, string> = {
-    oled: 'OLED Black',
-    white: 'White',
-    mistral: 'Mistral',
+const themeLabelKeys: Record<string, string> = {
+    oled: 'set.oledBlack',
+    gray: 'set.gray',
+    white: 'set.white',
+    mistral: 'set.mistral',
 };
 
 /** Missing or legacy ('original') theme preferences resolve to 'oled'. */
@@ -63,6 +66,7 @@ function readBoolPref(key: string, fallback: boolean): boolean {
     const stored = localStorage.getItem(key);
     return stored === null ? fallback : stored === 'true';
 }
+
 const LANGUAGE_OPTIONS: { id: Language; native: string }[] = [
     { id: 'nl', native: 'Nederlands' },
     { id: 'fr', native: 'Français' },
@@ -75,6 +79,7 @@ export default function SettingsView({
     playerName,
     onPlayerManagementOpenChange,
     isHiddenAdminUnlocked = false,
+    leagues,
 }: SettingsViewProps) {
     const { stack, push, pop } = useNav();
     const isPlayerManagementOpen = isOpenIn(stack, 'players');
@@ -107,14 +112,12 @@ export default function SettingsView({
     const [defaultLeague, setDefaultLeague] = useState<string>(() =>
         (isClient && localStorage.getItem('defaultLeague')) || ''
     );
-    const [leagues, setLeagues] = useState<string[]>([]);
     const [showLeagueSelector, setShowLeagueSelector] = useState(false);
     const [theme, setTheme] = useState<string>(() => (isClient ? resolveTheme(localStorage.getItem('theme')) : 'oled'));
     const [showThemeSelector, setShowThemeSelector] = useState(false);
     const [showLanguageSelector, setShowLanguageSelector] = useState(false);
-    const [language, setLanguageState] = useState<Language>('en');
     const whatsNew = useWhatsNew();
-    const { t, changeLanguage } = useLanguage();
+    const { lang: language, t, changeLanguage } = useLanguage();
     const { reduced, setReduceMotion } = useReduceMotionPref();
 
     useEffect(() => {
@@ -125,25 +128,18 @@ export default function SettingsView({
             localStorage.setItem('theme', resolvedTheme);
             document.documentElement.setAttribute('data-theme', resolvedTheme);
         }
-
-        // Fetch leagues for the selector (only leagues where our team plays)
-        const loadLeagues = async () => {
-            try {
-                const teams = await fetchAllScraperTeams();
-                const ourTeams = teams.filter(t => t.name.toLowerCase().includes('wille ma ni'));
-                const ourLeagues = Array.from(new Set(ourTeams.map(t => t.leagueName).filter(Boolean))) as string[];
-                const targetLeagues = ourLeagues.length > 0 ? ourLeagues.sort() : [];
-                setLeagues(targetLeagues);
-            } catch {
-                console.warn('Failed to load leagues for settings');
-            }
-        };
-        loadLeagues();
     }, []);
 
     useEffect(() => {
         onPlayerManagementOpenChange?.(isPlayerManagementOpen);
     }, [isPlayerManagementOpen, onPlayerManagementOpenChange]);
+
+    // Also changed from outside, by the offer after a first answer.
+    useEffect(() => {
+        const handlePref = (event: Event) => setNotificationsEnabled((event as CustomEvent<boolean>).detail);
+        window.addEventListener(NOTIFICATIONS_PREF_EVENT, handlePref);
+        return () => window.removeEventListener(NOTIFICATIONS_PREF_EVENT, handlePref);
+    }, []);
 
     const handleToggleMock = () => {
         hapticPatterns.toggle();
@@ -160,17 +156,15 @@ export default function SettingsView({
         try {
             if (!notificationsEnabled) {
                 const result = await enableMatchPush(playerId);
-                setNotificationsEnabled(true);
-                localStorage.setItem('notificationsEnabled', 'true');
+                setNotificationsPref(true);
                 setNotificationsMessage(result.message);
             } else {
                 const result = await disableMatchPush();
-                setNotificationsEnabled(false);
-                localStorage.setItem('notificationsEnabled', 'false');
+                setNotificationsPref(false);
                 setNotificationsMessage(result.message);
             }
         } catch (error) {
-            const message = error instanceof Error ? error.message : 'Could not update notifications.';
+            const message = error instanceof Error ? error.message : t('push.failed');
             setNotificationsMessage(message);
         } finally {
             setNotificationsBusy(false);
@@ -232,7 +226,6 @@ export default function SettingsView({
 
     const handleSelectLanguage = (option: Language) => {
         hapticPatterns.tap();
-        setLanguageState(option);
         changeLanguage(option);
         setShowLanguageSelector(false);
     };
@@ -374,7 +367,7 @@ export default function SettingsView({
                 <Row
                     icon={<Palette size={16} />}
                     title={t('set.appearance')}
-                    subtitle={themeLabels[theme]}
+                    subtitle={t(themeLabelKeys[theme])}
                     chevron
                     onClick={() => {
                         hapticPatterns.tap();

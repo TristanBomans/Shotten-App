@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 /**
  * Reduce-motion preference.
@@ -32,16 +32,13 @@ export function prefersReducedMotion(): boolean {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function subscribe(onChange: () => void) {
+    window.addEventListener(REDUCE_MOTION_EVENT, onChange);
+    return () => window.removeEventListener(REDUCE_MOTION_EVENT, onChange);
+}
+
 /** React state mirroring the in-app toggle (not the OS setting). */
 export function useReduceMotionPref() {
-    const [reduced, setReduced] = useState(false);
-
-    useEffect(() => {
-        setReduced(getReduceMotion());
-        const onChange = () => setReduced(getReduceMotion());
-        window.addEventListener(REDUCE_MOTION_EVENT, onChange);
-        return () => window.removeEventListener(REDUCE_MOTION_EVENT, onChange);
-    }, []);
-
+    const reduced = useSyncExternalStore(subscribe, getReduceMotion, () => false);
     return { reduced, setReduceMotion };
 }

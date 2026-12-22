@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, Check } from 'lucide-react';
 import type { ScraperTeam } from '@/lib/useData';
 import { hapticPatterns } from '@/lib/haptic';
 import Sheet from './ui/Sheet';
+import { useLanguage } from '@/lib/i18n';
 
 interface LeagueSelectorProps {
     leagues: string[];
@@ -25,6 +26,7 @@ export default function LeagueSelector({
     open,
     onOpenChange,
 }: LeagueSelectorProps) {
+    const { t } = useLanguage();
     const [internalOpen, setInternalOpen] = useState(false);
     const isControlled = open !== undefined;
     const showModal = isControlled ? open : internalOpen;
@@ -40,7 +42,7 @@ export default function LeagueSelector({
     const leagueStats = useMemo(() => {
         const stats: Record<string, { teamCount: number }> = {};
         leagues.forEach(league => {
-            const teamCount = teamsData.filter(t => t.leagueName === league).length;
+            const teamCount = teamsData.filter(team => team.leagueName === league).length;
             stats[league] = { teamCount };
         });
         return stats;
@@ -64,7 +66,7 @@ export default function LeagueSelector({
                     }}
                     style={{ justifyContent: 'space-between', borderRadius: 'var(--r-sm)' }}
                 >
-                    <span style={{ fontWeight: 600 }}>{selectedLeague || 'Select League'}</span>
+                    <span style={{ fontWeight: 600 }}>{selectedLeague || t('lg.select')}</span>
                     <ChevronDown size={16} style={{ color: 'var(--text-3)' }} />
                 </button>
             )}
@@ -75,9 +77,9 @@ export default function LeagueSelector({
                     hapticPatterns.tap();
                     setModalOpen(false);
                 }}
-                title="Select league"
+                title={t('lg.select')}
             >
-                <div className="list-section" role="listbox" aria-label="Leagues">
+                <div className="list-section" role="listbox" aria-label={t('lg.leagues')}>
                     {leagues.map((league) => {
                         const isSelected = league === selectedLeague;
                         const stats = leagueStats[league];
@@ -102,7 +104,7 @@ export default function LeagueSelector({
                                         {league}
                                     </span>
                                     <span style={{ display: 'block', fontSize: 'var(--fs-2xs)', color: 'var(--text-3)' }}>
-                                        {stats.teamCount} {stats.teamCount === 1 ? 'team' : 'teams'}
+                                        {t('lg.teams', { count: stats.teamCount })}
                                     </span>
                                 </span>
                                 {isSelected ? (

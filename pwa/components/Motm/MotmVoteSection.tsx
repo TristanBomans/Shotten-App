@@ -8,20 +8,13 @@ import { getMotmClosesAt, getMotmVotingState, getMotmWinners, tallyMotmVotes, ty
 import type { Match } from '@/lib/mockData';
 import type { RosterPlayer } from '../MatchBoard/types';
 import { Avatar, InlineNotice, StatusChip } from '../ui/controls';
+import { useLanguage } from '@/lib/i18n';
+import { formatDuration } from '@/lib/countdown';
 
 interface MotmVoteSectionProps {
     match: Match;
     roster: RosterPlayer[];
     currentPlayerId: number;
-}
-
-function formatClosesIn(diffMs: number): string {
-    const mins = Math.max(1, Math.floor(diffMs / 60_000));
-    const hours = Math.floor(mins / 60);
-    const days = Math.floor(hours / 24);
-    if (days > 0) return `${days}d ${hours % 24}h`;
-    if (hours > 0) return `${hours}h ${mins % 60}m`;
-    return `${mins}m`;
 }
 
 /**
@@ -30,6 +23,7 @@ function formatClosesIn(diffMs: number): string {
  * the tally is final and the winner is shown on top.
  */
 export default function MotmVoteSection({ match, roster, currentPlayerId }: MotmVoteSectionProps) {
+    const { t } = useLanguage();
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const interval = setInterval(() => setNow(Date.now()), 30_000);
@@ -47,7 +41,7 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
     );
     const nameById = useMemo(() => new Map(roster.map(p => [p.id, p.name])), [roster]);
     const tally = useMemo(() => tallyMotmVotes(votes), [votes]);
-    const votesFor = useMemo(() => new Map(tally.map(t => [t.playerId, t.votes])), [tally]);
+    const votesFor = useMemo(() => new Map(tally.map(entry => [entry.playerId, entry.votes])), [tally]);
 
     if (state === 'none' || present.length < 2) return null;
 
@@ -76,7 +70,7 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
             hapticPatterns.success();
         } catch (e) {
             setVotes(previous);
-            setError(e instanceof Error ? e.message : 'Could not save your vote');
+            setError(e instanceof Error ? e.message : t('mm.saveFailed'));
             hapticPatterns.error();
         } finally {
             setSaving(null);
@@ -96,20 +90,20 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
         <div className="section-label">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <Award size={13} aria-hidden />
-                Man of the match
+                {t('mm.title')}
             </span>
             {isOpen ? (
                 <StatusChip tone="accent">
-                    <span className="t-num">Closes in {formatClosesIn(getMotmClosesAt(match.date) - now)}</span>
+                    <span className="t-num">{t('mm.closesIn', { time: formatDuration(t, Math.max(60_000, getMotmClosesAt(match.date) - now)) })}</span>
                 </StatusChip>
             ) : (
-                <StatusChip>Final</StatusChip>
+                <StatusChip>{t('mm.final')}</StatusChip>
             )}
         </div>
     );
 
     return (
-        <section style={{ marginBottom: 'var(--sp-5)' }} aria-label="Man of the match">
+        <section style={{ marginBottom: 'var(--sp-5)' }} aria-label={t('mm.title')}>
             {label}
 
             {state === 'closed' && winners.length > 0 && (
@@ -141,7 +135,7 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
                     </span>
                     <span style={{ minWidth: 0, flex: 1 }}>
                         <span style={{ display: 'block', fontSize: 'var(--fs-3xs)', fontWeight: 500, color: 'var(--warn)' }}>
-                            {winners.length > 1 ? 'Shared man of the match' : 'Man of the match'}
+                            {winners.length > 1 ? t('mm.shared') : t('mm.title')}
                         </span>
                         <span
                             style={{
@@ -158,7 +152,7 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
                         </span>
                     </span>
                     <span className="t-num" style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-2)', flexShrink: 0 }}>
-                        {maxVotes} of {totalVotes} {totalVotes === 1 ? 'vote' : 'votes'}
+                        {t('mm.ofVotes', { n: maxVotes, count: totalVotes })}
                     </span>
                 </div>
             )}
@@ -168,18 +162,18 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
                     <div className="row row-static" style={{ minHeight: 40, justifyContent: 'space-between' }}>
                         <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-2)' }}>
                             {canVote
-                                ? myVote === null ? 'Who was the best player? Tap to vote.' : 'Tap another player to change your vote.'
-                                : 'Only players who were present can vote.'}
+                                ? myVote === null ? t('mm.ask') : t('mm.change')
+                                : t('mm.onlyPresent')}
                         </span>
                         <span className="t-num" style={{ fontSize: 'var(--fs-3xs)', color: 'var(--text-3)', flexShrink: 0 }}>
-                            {totalVotes}/{presentVoters} voted
+                            {t('mm.voted', { n: totalVotes, total: presentVoters })}
                         </span>
                     </div>
                 )}
 
                 {rows.length === 0 ? (
                     <div className="row row-static">
-                        <span className="t-caption">{loading ? 'Loading votes…' : 'No votes were cast.'}</span>
+                        <span className="t-caption">{loading ? t('mm.loading') : t('mm.noneCast')}</span>
                     </div>
                 ) : (
                     rows.map(player => {
@@ -204,7 +198,7 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
                                     >
                                         {player.name}
                                         {isMe && (
-                                            <span style={{ marginLeft: 6, fontSize: 'var(--fs-3xs)', color: 'var(--text-3)' }}>(you)</span>
+                                            <span style={{ marginLeft: 6, fontSize: 'var(--fs-3xs)', color: 'var(--text-3)' }}>({t('att.you')})</span>
                                         )}
                                     </span>
                                     <span
@@ -283,7 +277,7 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
                                     background: selected ? 'rgb(var(--accent-rgb) / 0.08)' : undefined,
                                 }}
                                 aria-pressed={selected}
-                                aria-label={`Vote ${player.name} man of the match, ${count} ${count === 1 ? 'vote' : 'votes'}`}
+                                aria-label={`${t('mm.voteAria', { name: player.name })}, ${t('c.votes', { count })}`}
                                 disabled={saving !== null}
                                 onClick={() => void applyVote(selected ? null : player.id)}
                             >
@@ -301,8 +295,8 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
             )}
             {myVote !== null && (canVote || !isOpen) && (
                 <p className="t-caption" style={{ padding: '6px 4px 0' }}>
-                    You voted for <span style={{ color: 'var(--text-2)', fontWeight: 500 }}>{nameById.get(myVote) ?? 'a teammate'}</span>.
-                    {canVote && ' Tap again to remove your vote.'}
+                    {t('mm.youVoted', { name: nameById.get(myVote) ?? t('mm.teammate') })}
+                    {canVote && ` ${t('mm.tapRemove')}`}
                 </p>
             )}
         </section>

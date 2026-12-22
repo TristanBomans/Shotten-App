@@ -24,6 +24,7 @@ import {
 import FlowPage from '../ui/FlowPage';
 import { ListSection, Row } from '../ui/ListSection';
 import { EmptyState, InlineNotice, StatusChip } from '../ui/controls';
+import { translate, useLanguage } from '@/lib/i18n';
 
 interface AbsencesPageProps {
     open: boolean;
@@ -33,10 +34,9 @@ interface AbsencesPageProps {
 
 type Draft = { id: number | null; startDate: string; endDate: string; note: string };
 
-const matchesLabel = (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`;
-
 /** "My away periods": list, add/edit form with an impact preview, remove sheet. */
 export default function AbsencesPage({ open, onClose, playerId }: AbsencesPageProps) {
+    const { t } = useLanguage();
     const level = useNavLevel();
     const [absences, setAbsences] = useState<Absence[]>([]);
     const [matches, setMatches] = useState<Match[]>([]);
@@ -57,7 +57,7 @@ export default function AbsencesPage({ open, onClose, playerId }: AbsencesPagePr
                 setLoadError(null);
             })
             .catch((error: unknown) => {
-                setLoadError(error instanceof Error ? error.message : 'Could not load your away periods');
+                setLoadError(error instanceof Error ? error.message : translate('aw.loadFailed'));
             })
             .finally(() => setLoading(false)),
         [playerId]
@@ -105,8 +105,8 @@ export default function AbsencesPage({ open, onClose, playerId }: AbsencesPagePr
     return (
         <FlowPage
             open={open}
-            title="Away periods"
-            subtitle="Matches while you're away are marked Can't"
+            title={t('aw.title')}
+            subtitle={t('aw.subtitle')}
             onBack={close}
             backClose
         >
@@ -119,35 +119,35 @@ export default function AbsencesPage({ open, onClose, playerId }: AbsencesPagePr
             {loading ? (
                 <div className="flex-center" style={{ gap: 8, padding: '40px 0', color: 'var(--text-3)' }}>
                     <div className="spinner" />
-                    Loading…
+                    {t('c.loading')}
                 </div>
             ) : loadError ? (
                 <InlineNotice tone="error">{loadError}</InlineNotice>
             ) : upcoming.length === 0 ? (
                 <EmptyState
                     icon={<CalendarOff size={20} />}
-                    title="No away periods"
-                    description="Going on holiday? Add the dates once and every match in that period is answered Can't for you. No reminders while you're away."
+                    title={t('aw.empty')}
+                    description={t('aw.emptyDesc')}
                     action={
                         <button className="btn btn-primary press" onClick={openNew}>
                             <Plus size={16} />
-                            Add away period
+                            {t('aw.add')}
                         </button>
                     }
                 />
             ) : (
                 <>
                     <ListSection
-                        label="Current & upcoming"
-                        footer="Matches you already answered Coming are left alone."
+                        label={t('aw.current')}
+                        footer={t('aw.currentFoot')}
                     >
                         {upcoming.map(absence => {
                             const isNow = absence.startDate <= today;
                             const details = [
                                 absence.note,
                                 absence.autoDeclinedCount > 0
-                                    ? `${matchesLabel(absence.autoDeclinedCount)} marked Can't`
-                                    : 'No matches affected',
+                                    ? t('aw.marked', { count: absence.autoDeclinedCount })
+                                    : t('aw.noneAffected'),
                             ].filter(Boolean).join(' · ');
                             return (
                                 <Row
@@ -155,7 +155,7 @@ export default function AbsencesPage({ open, onClose, playerId }: AbsencesPagePr
                                     icon={<CalendarOff size={16} />}
                                     title={formatAbsenceRange(absence.startDate, absence.endDate)}
                                     subtitle={details}
-                                    trailing={isNow ? <StatusChip tone="accent">Away now</StatusChip> : undefined}
+                                    trailing={isNow ? <StatusChip tone="accent">{t('aw.now')}</StatusChip> : undefined}
                                     chevron
                                     onClick={() => openForm({
                                         id: absence.id,
@@ -169,13 +169,13 @@ export default function AbsencesPage({ open, onClose, playerId }: AbsencesPagePr
                     </ListSection>
                     <button className="btn btn-quiet press" style={{ width: '100%' }} onClick={openNew}>
                         <Plus size={16} />
-                        Add away period
+                        {t('aw.add')}
                     </button>
                 </>
             )}
 
             {!loading && past.length > 0 && (
-                <ListSection label="Past" style={{ marginTop: 'var(--sp-6)' }}>
+                <ListSection label={t('aw.past')} style={{ marginTop: 'var(--sp-6)' }}>
                     {past.map(absence => (
                         <Row
                             key={absence.id}
@@ -219,6 +219,7 @@ interface AbsenceFormProps {
 }
 
 function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSaved }: AbsenceFormProps) {
+    const { t } = useLanguage();
     const [startDate, setStartDate] = useState(draft.startDate);
     const [endDate, setEndDate] = useState(draft.endDate);
     const [note, setNote] = useState(draft.note);
@@ -251,12 +252,12 @@ function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSave
             const range = formatAbsenceRange(result.absence.startDate, result.absence.endDate);
             await onSaved(
                 result.applied > 0
-                    ? `Away ${range} · ${matchesLabel(result.applied)} marked Can't`
-                    : `Away ${range} saved`
+                    ? t('aw.savedMarked', { range, marked: t('aw.marked', { count: result.applied }) })
+                    : t('aw.saved', { range })
             );
         } catch (e) {
             hapticPatterns.error();
-            setError(e instanceof Error ? e.message : 'Could not save');
+            setError(e instanceof Error ? e.message : t('aw.saveFailed'));
             setSaving(false);
         }
     };
@@ -271,37 +272,37 @@ function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSave
             setConfirmRemove(false);
             await onSaved(
                 reset > 0
-                    ? `Away period removed · ${matchesLabel(reset)} back to no response`
-                    : 'Away period removed'
+                    ? t('aw.removedReset', { matches: t('c.matches', { count: reset }) })
+                    : t('aw.removed')
             );
         } catch (e) {
             hapticPatterns.error();
-            setError(e instanceof Error ? e.message : 'Could not remove');
+            setError(e instanceof Error ? e.message : t('aw.removeFailed'));
             setConfirmRemove(false);
             setSaving(false);
         }
     };
 
     const saveLabel = editing
-        ? 'Save changes'
+        ? t('aw.saveChanges')
         : !validation.ok
-            ? 'Save'
+            ? t('c.save')
             : declined > 0
-                ? `Save · mark ${matchesLabel(declined)} Can't`
-                : 'Save';
+                ? t('aw.saveMark', { matches: t('c.matches', { count: declined }) })
+                : t('c.save');
 
     return (
         <FlowPage
             open={open}
-            title={editing ? 'Edit away period' : 'Add away period'}
-            subtitle={validation.ok ? `${formatAbsenceRange(startDate, endDate)} · ${days} ${days === 1 ? 'day' : 'days'}` : undefined}
+            title={editing ? t('aw.edit') : t('aw.add')}
+            subtitle={validation.ok ? `${formatAbsenceRange(startDate, endDate)} · ${t('c.days', { count: days })}` : undefined}
             onBack={onClose}
             backClose
         >
-            <ListSection label="Dates">
+            <ListSection label={t('aw.dates')}>
                 <div className="row row-static" style={{ gap: 'var(--sp-3)', padding: 'var(--sp-3) var(--sp-4)' }}>
                     <label style={{ flex: 1, minWidth: 0 }}>
-                        <span className="t-caption" style={{ display: 'block', marginBottom: 4 }}>From</span>
+                        <span className="t-caption" style={{ display: 'block', marginBottom: 4 }}>{t('aw.from')}</span>
                         <input
                             type="date"
                             className="field date-field t-num"
@@ -312,46 +313,46 @@ function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSave
                                 setStartDate(next);
                                 if (next && endDate && endDate < next) setEndDate(next);
                             }}
-                            aria-label="First day away"
+                            aria-label={t('aw.firstDay')}
                         />
                     </label>
                     <label style={{ flex: 1, minWidth: 0 }}>
-                        <span className="t-caption" style={{ display: 'block', marginBottom: 4 }}>Until</span>
+                        <span className="t-caption" style={{ display: 'block', marginBottom: 4 }}>{t('aw.until')}</span>
                         <input
                             type="date"
                             className="field date-field t-num"
                             value={endDate}
                             min={startDate || today}
                             onChange={(e) => setEndDate(e.target.value)}
-                            aria-label="Last day away"
+                            aria-label={t('aw.lastDay')}
                         />
                     </label>
                 </div>
             </ListSection>
 
-            <ListSection label="Note">
+            <ListSection label={t('aw.note')}>
                 <div className="row row-static" style={{ padding: 'var(--sp-3) var(--sp-4)' }}>
                     <input
                         className="field"
                         value={note}
                         maxLength={ABSENCE_NOTE_MAX}
-                        placeholder="Optional, e.g. Holiday in Spain"
+                        placeholder={t('aw.notePh')}
                         onChange={(e) => setNote(e.target.value)}
-                        aria-label="Note"
+                        aria-label={t('aw.note')}
                     />
                 </div>
             </ListSection>
 
             {validation.ok && (
                 <ListSection
-                    label={declined > 0 ? `${matchesLabel(declined)} will be marked Can't` : 'No matches to mark'}
+                    label={declined > 0 ? t('aw.willMark', { count: declined }) : t('aw.nothingToMark')}
                     footer={impact.keptPresent.length > 0
-                        ? `You said Coming to ${matchesLabel(impact.keptPresent.length)} in this period. Those stay as they are.`
-                        : 'New matches added to the calendar in this period are marked too.'}
+                        ? t('aw.kept', { matches: t('c.matches', { count: impact.keptPresent.length }) })
+                        : t('aw.newToo')}
                 >
                     {declined + impact.keptPresent.length + impact.alreadyOut.length === 0 ? (
                         <div className="row row-static">
-                            <span className="t-caption">None of your matches fall in this period yet.</span>
+                            <span className="t-caption">{t('aw.noneInPeriod')}</span>
                         </div>
                     ) : (
                         [...impact.declined.map(m => ({ m, kind: 'declined' as const })),
@@ -365,11 +366,11 @@ function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSave
                                     subtitle={`${formatMatchDate(m.date)} · ${formatTimeSafe(m.date)}`}
                                     trailing={
                                         kind === 'declined' ? (
-                                            <StatusChip tone="no">Can&apos;t</StatusChip>
+                                            <StatusChip tone="no">{t('att.out')}</StatusChip>
                                         ) : kind === 'present' ? (
-                                            <StatusChip tone="ok">Coming · kept</StatusChip>
+                                            <StatusChip tone="ok">{t('aw.chipKept')}</StatusChip>
                                         ) : (
-                                            <StatusChip>Already out</StatusChip>
+                                            <StatusChip>{t('aw.chipAlready')}</StatusChip>
                                         )
                                     }
                                 />
@@ -398,7 +399,7 @@ function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSave
                 <ListSection style={{ marginTop: 'var(--sp-6)' }}>
                     <Row
                         icon={<Trash2 size={16} />}
-                        title="Remove away period"
+                        title={t('aw.remove')}
                         destructive
                         disabled={saving}
                         onClick={() => {
@@ -410,30 +411,30 @@ function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSave
             )}
 
             {existing && confirmRemove && (
-                <section className="panel" style={{ marginTop: 'var(--sp-6)', padding: 'var(--sp-4)' }} aria-label="Remove away period">
-                    <p style={{ fontSize: 'var(--fs-sm)', fontWeight: 600, marginBottom: 4 }}>Remove away period?</p>
+                <section className="panel" style={{ marginTop: 'var(--sp-6)', padding: 'var(--sp-4)' }} aria-label={t('aw.remove')}>
+                    <p style={{ fontSize: 'var(--fs-sm)', fontWeight: 600, marginBottom: 4 }}>{t('aw.removeAsk')}</p>
                     <p className="t-caption" style={{ marginBottom: 'var(--sp-4)' }}>
                         {existing.autoDeclinedCount > 0
-                            ? `${matchesLabel(existing.autoDeclinedCount)} ${existing.autoDeclinedCount === 1 ? 'was' : 'were'} marked Can't because of it. Reset ${existing.autoDeclinedCount === 1 ? 'it' : 'them'} to no response so you can answer again?`
-                            : 'No upcoming matches were marked because of it.'}
+                            ? t('aw.removeBody', { count: existing.autoDeclinedCount })
+                            : t('aw.removeBodyNone')}
                     </p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
                         {existing.autoDeclinedCount > 0 ? (
                             <>
                                 <button className="btn btn-danger press" disabled={saving} onClick={() => handleRemove(true)}>
-                                    Remove and reset {matchesLabel(existing.autoDeclinedCount)}
+                                    {t('aw.removeReset', { matches: t('c.matches', { count: existing.autoDeclinedCount }) })}
                                 </button>
                                 <button className="btn btn-quiet press" disabled={saving} onClick={() => handleRemove(false)}>
-                                    Remove, keep Can&apos;t
+                                    {t('aw.removeKeep')}
                                 </button>
                             </>
                         ) : (
                             <button className="btn btn-danger press" disabled={saving} onClick={() => handleRemove(false)}>
-                                Remove
+                                {t('c.delete')}
                             </button>
                         )}
                         <button className="btn press" style={{ color: 'var(--text-2)' }} disabled={saving} onClick={() => setConfirmRemove(false)}>
-                            Cancel
+                            {t('c.cancel')}
                         </button>
                     </div>
                 </section>
