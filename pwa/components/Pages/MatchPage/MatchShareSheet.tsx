@@ -29,8 +29,8 @@ interface MatchShareSheetProps {
 }
 
 /**
- * Shares a match, or reminds whoever hasn't answered: a preview of what the
- * recipient gets, with Web Share as the primary action and copy as fallback.
+ * Shares a match, or reminds whoever hasn't answered. Share hands over just the
+ * link; the full message in the preview is there to copy.
  */
 export default function MatchShareSheet({
     open,
@@ -47,14 +47,14 @@ export default function MatchShareSheet({
     zIndex,
 }: MatchShareSheetProps) {
     const { t } = useLanguage();
-    const [copied, setCopied] = useState(false);
+    const [copied, setCopied] = useState<'link' | 'text' | null>(null);
     const [shareFailed, setShareFailed] = useState(false);
     // Derived state: reset the action feedback whenever the sheet reopens.
     const [prevOpen, setPrevOpen] = useState(false);
     if (prevOpen !== open) {
         setPrevOpen(open);
         if (open) {
-            setCopied(false);
+            setCopied(null);
             setShareFailed(false);
         }
     }
@@ -92,26 +92,23 @@ export default function MatchShareSheet({
         hapticPatterns.tap();
         if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
             // No Web Share (desktop): copy and stay open so "Copied!" is visible.
-            await copyToClipboard();
+            await copyToClipboard('link');
             return;
         }
         try {
-            await navigator.share({
-                title: displayMatchName,
-                text: shareText,
-            });
+            await navigator.share({ url: link });
             onClose();
         } catch (error) {
             // AbortError = the user dismissed the OS sheet; anything else falls back to copy.
             if (error instanceof DOMException && error.name === 'AbortError') return;
-            await copyToClipboard();
+            await copyToClipboard('link');
         }
     };
 
-    const copyToClipboard = async () => {
+    const copyToClipboard = async (what: 'link' | 'text') => {
         try {
-            await navigator.clipboard.writeText(shareText);
-            setCopied(true);
+            await navigator.clipboard.writeText(what === 'link' ? link : shareText);
+            setCopied(what);
             hapticPatterns.success();
         } catch {
             setShareFailed(true);
@@ -167,14 +164,14 @@ export default function MatchShareSheet({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <button type="button" className="btn btn-primary" onClick={handleShare}>
                     <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%' }}>
-                        <Share2 size={15} aria-hidden />
-                        {t('mp.share')}
+                        {copied === 'link' ? <Check size={15} aria-hidden /> : <Share2 size={15} aria-hidden />}
+                        {copied === 'link' ? t('mp.copied') : t('mp.share')}
                     </span>
                 </button>
-                <button type="button" className="btn btn-quiet" onClick={copyToClipboard}>
+                <button type="button" className="btn btn-quiet" onClick={() => void copyToClipboard('text')}>
                     <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%' }}>
-                        {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
-                        {copied ? t('mp.copied') : t('mp.copyText')}
+                        {copied === 'text' ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+                        {copied === 'text' ? t('mp.copied') : t('mp.copyText')}
                     </span>
                 </button>
                 {shareFailed && (

@@ -112,8 +112,8 @@ const en: Record<string, string> = {
     'mp.undoForfait': 'Undo forfait',
     'mp.markForfait': 'Mark as forfait',
     'mp.forfaitNote': 'This match will not be played.',
-    'mp.share': 'Share…',
-    'mp.copyText': 'Copy text',
+    'mp.share': 'Share link',
+    'mp.copyText': 'Copy message',
     'mp.copied': 'Copied!',
     'mp.copyFailed': 'Could not copy — try sharing instead',
 };
@@ -214,8 +214,8 @@ const nl: Record<string, string> = {
     'mp.undoForfait': 'Forfait ongedaan maken',
     'mp.markForfait': 'Als forfait markeren',
     'mp.forfaitNote': 'Deze match wordt niet gespeeld.',
-    'mp.share': 'Delen…',
-    'mp.copyText': 'Tekst kopiëren',
+    'mp.share': 'Link delen',
+    'mp.copyText': 'Bericht kopiëren',
     'mp.copied': 'Gekopieerd!',
     'mp.copyFailed': 'Kopiëren mislukt — probeer te delen',
 };
@@ -316,8 +316,8 @@ const fr: Record<string, string> = {
     'mp.undoForfait': 'Annuler le forfait',
     'mp.markForfait': 'Marquer comme forfait',
     'mp.forfaitNote': 'Ce match ne sera pas joué.',
-    'mp.share': 'Partager…',
-    'mp.copyText': 'Copier le texte',
+    'mp.share': 'Partager le lien',
+    'mp.copyText': 'Copier le message',
     'mp.copied': 'Copié !',
     'mp.copyFailed': 'Copie impossible — essaie de partager',
 };
