@@ -1,8 +1,9 @@
-/** True when the user asked the OS for less motion. Safe during SSR. */
-export function prefersReducedMotion(): boolean {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
+/**
+ * Motion preference helpers.
+ * `prefersReducedMotion` now lives in lib/motionSettings so the in-app
+ * "Reduce motion" toggle is honoured everywhere the OS setting is.
+ */
+export { prefersReducedMotion, getReduceMotion } from './motionSettings';
 
 /**
  * Exit for full-screen pages (back button, system back gesture): the page
