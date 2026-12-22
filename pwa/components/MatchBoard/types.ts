@@ -13,6 +13,8 @@ export interface StatusGroup {
     title: string;
     /** Explains the group, under its title. */
     hint?: string;
+    /** Small text button next to the title. */
+    action?: { label: string; onSelect: () => void };
     players: RosterPlayer[];
     color: string;
 }

@@ -19,7 +19,6 @@ import MotmCardHint from '../Motm/MotmCardHint';
 import AwayChip from '../Absences/AwayChip';
 import { useLanguage } from '@/lib/i18n';
 import { formatCountdown } from '@/lib/countdown';
-import { getSquadStatus, squadStatusLabel } from '@/lib/squadStatus';
 
 interface MatchSummaryProps {
     match: Match;
@@ -84,7 +83,6 @@ export default function MatchSummary({
     const notPresent = roster.filter(p => p.status === 'NotPresent');
     const unknown = roster.filter(p => p.status === 'Unknown' && !p.inactive);
     const inactiveCount = roster.filter(p => p.inactive).length;
-    const squadStatus = !isPast && !isForfait ? getSquadStatus(present.length, dateObj, now) : null;
 
     const dateStr = formatMatchDate(dateObj);
     const timeStr = formatTimeSafe(dateObj);
@@ -239,29 +237,22 @@ export default function MatchSummary({
                     />
                 </div>
 
-                {/* Location + whether there are enough players */}
-                {(match.location || squadStatus) && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: -5, marginBottom: 9 }}>
-                        <p
-                            className="t-num"
-                            style={{
-                                flex: 1,
-                                minWidth: 0,
-                                fontSize: 'var(--fs-3xs)',
-                                color: 'var(--text-3)',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                            }}
-                        >
-                            {match.location}
-                        </p>
-                        {squadStatus && (
-                            <span className="chip" data-tone={squadStatus.tone} style={{ flexShrink: 0 }}>
-                                {squadStatusLabel(t, squadStatus)}
-                            </span>
-                        )}
-                    </div>
+                {/* Location */}
+                {match.location && (
+                    <p
+                        className="t-num"
+                        style={{
+                            fontSize: 'var(--fs-3xs)',
+                            color: 'var(--text-3)',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            marginTop: -5,
+                            marginBottom: 9,
+                        }}
+                    >
+                        {match.location}
+                    </p>
                 )}
 
                 {isFinished && <MotmCardHint match={match} currentPlayerId={currentPlayerId} />}

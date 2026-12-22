@@ -31,7 +31,7 @@ import { publishPagerProgress } from '@/lib/pagerProgress';
 import { useNow } from '@/lib/useNow';
 import { useLanguage } from '@/lib/i18n';
 import { readKnownLeagues, saveKnownLeagues } from '@/lib/leagues';
-import { getActivePlayerIds } from '@/lib/squadStatus';
+import { getActivePlayerIds } from '@/lib/activePlayers';
 
 interface DashboardProps {
     playerId: number;

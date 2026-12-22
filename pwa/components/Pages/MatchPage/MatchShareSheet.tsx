@@ -7,7 +7,6 @@ import { formatMatchDate, formatTimeSafe } from '@/lib/dateUtils';
 import { useLanguage } from '@/lib/i18n';
 import { matchLink } from '@/lib/matchLink';
 import type { MatchResult } from '@/lib/mockData';
-import { squadStatusLabel, type SquadStatus } from '@/lib/squadStatus';
 import { hapticPatterns } from '@/lib/haptic';
 
 interface MatchShareSheetProps {
@@ -21,8 +20,8 @@ interface MatchShareSheetProps {
     /** Final score, once played. */
     result: Pick<MatchResult, 'homeScore' | 'awayScore'> | null;
     forfait: boolean;
-    /** Null once the match can't be answered anymore. */
-    squadStatus: SquadStatus | null;
+    /** False once the match is played or forfait. */
+    canAnswer: boolean;
     /** Names of players who still have to answer. */
     waitingFor: string[];
     /** Above the match page it opens from. */
@@ -43,7 +42,7 @@ export default function MatchShareSheet({
     counts,
     result,
     forfait,
-    squadStatus,
+    canAnswer,
     waitingFor,
     zIndex,
 }: MatchShareSheetProps) {
@@ -71,9 +70,6 @@ export default function MatchShareSheet({
         { tone: 'no', label: t('att.out'), count: counts.out },
         { tone: 'tbd', label: t('att.none'), count: counts.noResponse },
     ];
-    const statusLine = squadStatus && (squadStatus.missing > 0
-        ? t('enough.shortLong', { count: squadStatus.missing })
-        : squadStatusLabel(t, squadStatus));
     const waitingLine = waitingFor.length > 0 ? t('share.waitingFor', { names: waitingFor.join(', ') }) : null;
     const link = open ? matchLink(matchId) : '';
 
@@ -85,11 +81,10 @@ export default function MatchShareSheet({
     ];
     const squad = [
         chips.slice(0, 3).map(({ label, count }) => `${label}: ${count}`).join(' · '),
-        statusLine,
         waitingLine,
     ];
     // Only a match people can still answer asks for one; others just get the link.
-    const shareText = [details, squad, [squadStatus ? `${t('share.cta')}: ${link}` : link]]
+    const shareText = [details, squad, [canAnswer ? `${t('share.cta')}: ${link}` : link]]
         .map((lines) => lines.filter(Boolean).join('\n'))
         .join('\n\n');
 
@@ -124,7 +119,7 @@ export default function MatchShareSheet({
     };
 
     return (
-        <Sheet open={open} onClose={onClose} title={t(waitingFor.length > 0 ? 'enough.remind' : 'mp.shareCard')} zIndex={zIndex}>
+        <Sheet open={open} onClose={onClose} title={t(waitingFor.length > 0 ? 'share.remind' : 'mp.shareCard')} zIndex={zIndex}>
             {/* Match card preview */}
             <div
                 className="panel"
@@ -163,9 +158,6 @@ export default function MatchShareSheet({
                         <span key={tone} className="chip" data-tone={tone}>{`${label} ${count}`}</span>
                     ))}
                 </div>
-                {statusLine && (
-                    <p style={{ fontSize: 'var(--fs-xs)', fontWeight: 600 }}>{statusLine}</p>
-                )}
                 {waitingLine && (
                     <p className="t-caption" style={{ lineHeight: 1.5 }}>{waitingLine}</p>
                 )}

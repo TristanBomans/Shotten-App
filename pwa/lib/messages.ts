@@ -20,14 +20,8 @@ export const MESSAGES: Record<string, readonly [en: string, nl: string, fr: stri
     'att.nobody': ['No answers yet', 'Nog geen antwoorden', 'Pas encore de réponses'],
     'att.you': ['you', 'jij', 'toi'],
 
-    // ---- Enough players? ----
-    'enough.short': ['{count} more needed', 'Nog {count} nodig', 'Il en manque {count}'],
-    'enough.exact': ['Enough, no subs', 'Genoeg, geen wissels', 'Assez, sans remplaçant'],
-    'enough.subs': ['Enough, {count} sub | Enough, {count} subs', 'Genoeg, {count} wissel | Genoeg, {count} wissels', 'Assez, {count} remplaçant | Assez, {count} remplaçants'],
-    'enough.shortLong': ['{count} more player needed | {count} more players needed', 'Nog {count} speler nodig | Nog {count} spelers nodig', 'Il manque {count} joueur | Il manque {count} joueurs'],
-    'enough.waiting': ['{count} player hasn’t answered yet | {count} players haven’t answered yet', '{count} speler antwoordde nog niet | {count} spelers antwoordden nog niet', '{count} joueur n’a pas encore répondu | {count} joueurs n’ont pas encore répondu'],
-    'enough.allAnswered': ['Everyone has answered', 'Iedereen heeft geantwoord', 'Tout le monde a répondu'],
-    'enough.remind': ['Send a reminder', 'Stuur herinnering', 'Envoyer un rappel'],
+    // ---- Share / remind ----
+    'share.remind': ['Send a reminder', 'Stuur herinnering', 'Envoyer un rappel'],
     'share.waitingFor': ['No answer yet: {names}', 'Nog geen antwoord: {names}', 'Pas encore répondu : {names}'],
     'share.cta': ['Answer here', 'Antwoord hier', 'Réponds ici'],
 

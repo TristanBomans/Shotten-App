@@ -5,6 +5,7 @@ import type { StatusGroup } from '../../MatchBoard/types';
 import { Avatar } from '../../ui/controls';
 import AwayChip from '../../Absences/AwayChip';
 import { useLanguage } from '@/lib/i18n';
+import { hapticPatterns } from '@/lib/haptic';
 
 interface SquadViewProps {
     statusGroups: StatusGroup[];
@@ -27,7 +28,7 @@ export default function SquadView({ statusGroups, currentPlayerId, onOpenPlayer 
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {statusGroups.map(({ title, hint, players, color }) => (
+            {statusGroups.map(({ title, hint, action, players, color }) => (
                 players.length > 0 && (
                     <section key={title} style={{ marginBottom: 'var(--sp-5)' }}>
                         <div className="section-label">
@@ -39,7 +40,31 @@ export default function SquadView({ statusGroups, currentPlayerId, onOpenPlayer 
                                 {title}
                                 {hint && <span style={{ fontWeight: 400, color: 'var(--text-3)' }}>· {hint}</span>}
                             </span>
-                            <span className="t-num">{players.length}</span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                                {action && (
+                                    <button
+                                        type="button"
+                                        className="press"
+                                        onClick={() => {
+                                            hapticPatterns.tap();
+                                            action.onSelect();
+                                        }}
+                                        // Padding makes a comfortable tap area without moving the label.
+                                        style={{
+                                            padding: '12px 8px',
+                                            margin: '-12px -8px',
+                                            border: 'none',
+                                            background: 'none',
+                                            color: 'var(--accent)',
+                                            fontSize: 'var(--fs-xs)',
+                                            fontWeight: 500,
+                                        }}
+                                    >
+                                        {action.label}
+                                    </button>
+                                )}
+                                <span className="t-num">{players.length}</span>
+                            </span>
                         </div>
                         <div className="list-section">
                             {players.map((player) => {

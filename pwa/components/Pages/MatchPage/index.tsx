@@ -19,9 +19,6 @@ import SquadView from './SquadView';
 import OpponentView from './OpponentView';
 import MatchShareSheet from './MatchShareSheet';
 import { useLanguage } from '@/lib/i18n';
-import { getSquadStatus } from '@/lib/squadStatus';
-import { useNow } from '@/lib/useNow';
-import SquadStatusPanel from './SquadStatusPanel';
 import { MatchScoreboard } from '../../MatchBoard/MatchResult';
 import MotmVoteSection from '../../Motm/MotmVoteSection';
 import AwayChip from '../../Absences/AwayChip';
@@ -174,14 +171,18 @@ export default function MatchPage({
     const absent = roster.filter(p => p.status === 'NotPresent');
     const unknown = roster.filter(p => p.status === 'Unknown' && !p.inactive);
     const inactive = roster.filter(p => p.inactive);
-    const now = useNow();
-    const squadStatus = !isFinished && !match.forfait ? getSquadStatus(present.length, dateObj, now) : null;
+    const canAnswer = !isFinished && !match.forfait;
 
     const statusGroups: StatusGroup[] = [
         { title: t('att.in'), players: present, color: 'var(--ok)' },
         { title: t('att.maybe'), players: maybe, color: 'var(--warn)' },
         { title: t('att.out'), players: absent, color: 'var(--no)' },
-        { title: t('att.none'), players: unknown, color: 'var(--tbd)' },
+        {
+            title: t('att.none'),
+            players: unknown,
+            color: 'var(--tbd)',
+            action: canAnswer ? { label: t('share.remind'), onSelect: () => setShowShare(true) } : undefined,
+        },
         { title: t('att.inactive'), hint: t('att.inactiveHint'), players: inactive, color: 'var(--text-3)' },
     ];
 
@@ -363,13 +364,6 @@ export default function MatchPage({
                                     <MotmVoteSection match={match} roster={roster} currentPlayerId={currentPlayerId} />
                                 )}
                                 {match.forfait && <ForfaitNotice finished={isFinished} />}
-                                {squadStatus && (
-                                    <SquadStatusPanel
-                                        status={squadStatus}
-                                        waitingCount={unknown.length}
-                                        onRemind={() => setShowShare(true)}
-                                    />
-                                )}
                                 <SquadView statusGroups={statusGroups} currentPlayerId={currentPlayerId} onOpenPlayer={onOpenPlayer} />
                             </div>
                         </div>
@@ -524,8 +518,8 @@ export default function MatchPage({
                         counts={{ in: present.length, maybe: maybe.length, out: absent.length, noResponse: unknown.length }}
                         result={isFinished ? match.result ?? null : null}
                         forfait={match.forfait === true}
-                        squadStatus={squadStatus}
-                        waitingFor={squadStatus ? unknown.map(p => p.name) : []}
+                        canAnswer={canAnswer}
+                        waitingFor={canAnswer ? unknown.map(p => p.name) : []}
                     />
 
                     {/* Full Screen Image Overlay */}
