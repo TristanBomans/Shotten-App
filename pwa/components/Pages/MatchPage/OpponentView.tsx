@@ -4,9 +4,11 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Loader2, UserCircle, Sparkles, AlertCircle, Trophy, Palette, RefreshCw, ChevronRight } from 'lucide-react';
 import { hapticPatterns } from '@/lib/haptic';
+import { useLanguage } from '@/lib/i18n';
 import type { ScraperTeam, ScraperPlayer } from '@/lib/useData';
 import { ListSection, Row, MetricRow } from '../../ui/ListSection';
 import { InlineNotice } from '../../ui/controls';
+import { outcomeLetters } from '../../MatchBoard/MatchResult';
 import { OpenAILogo } from '../../ui/OpenAILogo';
 
 interface OpponentViewProps {
@@ -45,6 +47,7 @@ export default function OpponentView({
     onGenerateAI,
     onOpenTeam,
 }: OpponentViewProps) {
+    const { t } = useLanguage();
     if (!opponentTeam) return null;
 
     const winRate = opponentData?.matchesPlayed && opponentData.matchesPlayed > 0
@@ -75,10 +78,10 @@ export default function OpponentView({
         }
 
         const comparisons = [
-            { label: 'Rank', us: ownTeamData.rank, them: opponentData.rank, lowerIsBetter: true },
-            { label: 'Points', us: ownTeamData.points || 0, them: opponentData.points || 0, lowerIsBetter: false },
-            { label: 'Wins', us: ownTeamData.wins || 0, them: opponentData.wins || 0, lowerIsBetter: false },
-            { label: 'Goals', us: (ownTeamData.goalsFor || 0) - (ownTeamData.goalsAgainst || 0), them: (opponentData.goalsFor || 0) - (opponentData.goalsAgainst || 0), lowerIsBetter: false },
+            { kind: 'rank', label: t('tm.rank'), us: ownTeamData.rank, them: opponentData.rank, lowerIsBetter: true },
+            { kind: 'points', label: t('tm.points'), us: ownTeamData.points || 0, them: opponentData.points || 0, lowerIsBetter: false },
+            { kind: 'wins', label: t('op.wins'), us: ownTeamData.wins || 0, them: opponentData.wins || 0, lowerIsBetter: false },
+            { kind: 'goals', label: t('st.goals'), us: (ownTeamData.goalsFor || 0) - (ownTeamData.goalsAgainst || 0), them: (opponentData.goalsFor || 0) - (opponentData.goalsAgainst || 0), lowerIsBetter: false },
         ];
 
         let usWins = 0;
@@ -91,24 +94,24 @@ export default function OpponentView({
         });
 
         const verdict = usWins === 4
-            ? { text: 'Clear favorite', color: 'var(--ok)' }
+            ? { text: t('op.favorite'), color: 'var(--ok)' }
             : usWins >= 3
-                ? { text: 'Advantage', color: 'var(--ok)' }
+                ? { text: t('op.advantage'), color: 'var(--ok)' }
                 : themWins === 4
-                    ? { text: 'Underdogs', color: 'var(--no)' }
+                    ? { text: t('op.underdogs'), color: 'var(--no)' }
                     : themWins >= 3
-                        ? { text: 'Tough match', color: 'var(--warn)' }
-                        : { text: 'Even match', color: 'var(--text-2)' };
+                        ? { text: t('op.tough'), color: 'var(--warn)' }
+                        : { text: t('op.even'), color: 'var(--text-2)' };
 
-        const formatValue = (val: number, label: string) => {
-            if (label === 'Rank') return `#${val}`;
-            if (label === 'Goals' && val > 0) return `+${val}`;
+        const formatValue = (val: number, kind: string) => {
+            if (kind === 'rank') return `#${val}`;
+            if (kind === 'goals' && val > 0) return `+${val}`;
             return val.toString();
         };
 
         return (
             <ListSection
-                label="Head to head"
+                label={t('op.h2h')}
                 labelAction={
                     <span style={{ color: verdict.color, textTransform: 'none', letterSpacing: 0 }}>
                         {verdict.text}
@@ -117,11 +120,11 @@ export default function OpponentView({
             >
                 <div className="row row-static" style={{ minHeight: 36, paddingTop: 8, paddingBottom: 4 }}>
                     <span style={{ flex: 1, fontSize: 'var(--fs-2xs)', fontWeight: 500, color: 'var(--text-3)' }}>
-                        Us
+                        {t('op.us')}
                     </span>
                     <span style={{ fontSize: 'var(--fs-3xs)', color: 'var(--text-3)' }}>vs</span>
                     <span style={{ flex: 1, textAlign: 'right', fontSize: 'var(--fs-2xs)', fontWeight: 500, color: 'var(--text-3)' }}>
-                        Them
+                        {t('op.them')}
                     </span>
                 </div>
                 {comparisons.map((stat) => {
@@ -129,7 +132,7 @@ export default function OpponentView({
                     const themAhead = stat.lowerIsBetter ? stat.them < stat.us : stat.them > stat.us;
 
                     return (
-                        <div key={stat.label} className="row row-static" style={{ minHeight: 42 }}>
+                        <div key={stat.kind} className="row row-static" style={{ minHeight: 42 }}>
                             <span
                                 className="t-num"
                                 style={{
@@ -139,7 +142,7 @@ export default function OpponentView({
                                     color: usAhead ? 'var(--ok)' : 'var(--text-2)',
                                 }}
                             >
-                                {formatValue(stat.us, stat.label)}
+                                {formatValue(stat.us, stat.kind)}
                             </span>
                             <span
                                 style={{
@@ -160,7 +163,7 @@ export default function OpponentView({
                                     color: themAhead ? 'var(--no)' : 'var(--text-2)',
                                 }}
                             >
-                                {formatValue(stat.them, stat.label)}
+                                {formatValue(stat.them, stat.kind)}
                             </span>
                         </div>
                     );
@@ -247,7 +250,7 @@ export default function OpponentView({
                                 hapticPatterns.tap();
                                 onOpenTeam();
                             }}
-                            aria-label={`Open ${opponentData.name} team page`}
+                            aria-label={t('op.openTeam', { name: opponentData.name })}
                             style={{ flexShrink: 0 }}
                         >
                             <ChevronRight size={17} />
@@ -256,21 +259,21 @@ export default function OpponentView({
                 </div>
             ) : (
                 <div className="panel" style={{ padding: 20, textAlign: 'center', marginBottom: 'var(--sp-5)' }}>
-                    <p className="t-caption">Team data not available</p>
+                    <p className="t-caption">{t('op.noData')}</p>
                 </div>
             )}
 
             {/* Season stats */}
             {opponentData?.rank !== undefined && (
-                <ListSection label="Season stats">
-                    <MetricRow label="Rank" value={`#${opponentData.rank}`} />
-                    <MetricRow label="Points" value={opponentData.points || 0} />
+                <ListSection label={t('tm.season')}>
+                    <MetricRow label={t('tm.rank')} value={`#${opponentData.rank}`} />
+                    <MetricRow label={t('tm.points')} value={opponentData.points || 0} />
                     <MetricRow
-                        label="Record (W-D-L)"
+                        label={t('tm.record')}
                         value={`${opponentData.wins || 0}-${opponentData.draws || 0}-${opponentData.losses || 0}`}
                     />
                     <MetricRow
-                        label="Goal difference"
+                        label={t('tm.gd')}
                         value={
                             <span style={{ color: (opponentData.goalDifference || 0) >= 0 ? 'var(--ok)' : 'var(--no)' }}>
                                 {(opponentData.goalDifference || 0) >= 0 ? '+' : ''}
@@ -283,7 +286,7 @@ export default function OpponentView({
 
             {/* Recent form */}
             {(loading || recentForm.length > 0) && (
-                <ListSection label="Recent form">
+                <ListSection label={t('tm.form')}>
                     <div className="row row-static" style={{ gap: 7 }}>
                         {loading
                             ? Array.from({ length: 5 }).map((_, i) => (
@@ -304,7 +307,7 @@ export default function OpponentView({
                                         border: `1px solid rgb(var(--${result === 'W' ? 'ok' : result === 'L' ? 'no' : 'warn'}-rgb) / 0.26)`,
                                     }}
                                 >
-                                    {result}
+                                    {t(outcomeLetters[result])}
                                 </span>
                             ))}
                     </div>
@@ -313,7 +316,7 @@ export default function OpponentView({
 
             {/* Win rate */}
             {opponentData && (
-                <ListSection label="Win rate">
+                <ListSection label={t('tm.winRate')}>
                     <div className="row row-static" style={{ alignItems: 'center', gap: 14, paddingTop: 12, paddingBottom: 12 }}>
                         <span
                             className="t-num"
@@ -323,7 +326,7 @@ export default function OpponentView({
                         </span>
                         <span style={{ flex: 1, minWidth: 0 }}>
                             <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 600 }}>
-                                {opponentData.wins || 0}/{opponentData.matchesPlayed || 0} matches won
+                                {t('tm.won', { n: opponentData.wins || 0, count: opponentData.matchesPlayed || 0 })}
                             </span>
                             <span style={{ display: 'block', marginTop: 6, height: 5, borderRadius: 'var(--r-full)', background: 'var(--bg-subtle)', overflow: 'hidden' }}>
                                 <motion.span
@@ -340,12 +343,12 @@ export default function OpponentView({
 
             {/* Team info */}
             {opponentData && (opponentData.manager || opponentData.description || opponentData.colors) && (
-                <ListSection label="Team info">
+                <ListSection label={t('tm.info')}>
                     {opponentData.colors && (
                         <Row icon={<Palette size={15} />} title={opponentData.colors} />
                     )}
                     {opponentData.manager && (
-                        <Row icon={<UserCircle size={15} />} title={opponentData.manager} subtitle="Manager" />
+                        <Row icon={<UserCircle size={15} />} title={opponentData.manager} subtitle={t('tm.manager')} />
                     )}
                     {opponentData.description && (
                         <div className="row row-static">
@@ -359,7 +362,7 @@ export default function OpponentView({
 
             {/* Top scorers */}
             {opponentPlayers.length > 0 && (
-                <ListSection label="Top scorers">
+                <ListSection label={t('op.topScorers')}>
                     {opponentPlayers.slice(0, 5).map((player, i) => (
                         <div key={player.externalId} className="row row-static" style={{ minHeight: 46 }}>
                             <span
@@ -403,9 +406,9 @@ export default function OpponentView({
                                 {player.name}
                             </span>
                             <span className="t-num" style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-2)', flexShrink: 0 }}>
-                                <span style={{ color: 'var(--ok)', fontWeight: 600 }}>{player.goals}</span> G
+                                <span style={{ color: 'var(--ok)', fontWeight: 600 }}>{player.goals}</span> {t('tm.g')}
                                 {' · '}
-                                <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{player.assists}</span> A
+                                <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{player.assists}</span> {t('tm.a')}
                             </span>
                         </div>
                     ))}
@@ -418,13 +421,13 @@ export default function OpponentView({
             {/* AI scouting report */}
             {opponentData && (ownTeamData || loading || aiLoading || aiAnalysis || aiError) && (
                 <ListSection
-                    label="AI scouting report"
+                    label={t('op.ai')}
                     labelAction={
                         aiAnalysis ? (
                             <button
                                 type="button"
                                 className="press"
-                                aria-label="Regenerate scouting report"
+                                aria-label={t('op.regenerateAria')}
                                 disabled={aiLoading}
                                 onClick={() => {
                                     hapticPatterns.tap();
@@ -451,7 +454,7 @@ export default function OpponentView({
                                     size={11}
                                     className={aiLoading ? 'animate-spin' : undefined}
                                 />
-                                Regenerate
+                                {t('op.regenerate')}
                             </button>
                         ) : null
                     }
@@ -460,7 +463,7 @@ export default function OpponentView({
                         {!ownTeamData && loading && (
                             <div className="flex-center" style={{ flexDirection: 'column', gap: 8, padding: 12 }}>
                                 <Loader2 className="animate-spin" size={20} style={{ color: 'var(--text-2)' }} />
-                                <span className="t-caption">Preparing scouting data...</span>
+                                <span className="t-caption">{t('op.preparing')}</span>
                             </div>
                         )}
 
@@ -474,14 +477,14 @@ export default function OpponentView({
                                 }}
                             >
                                 <Sparkles size={15} />
-                                Generate AI Analysis
+                                {t('op.generate')}
                             </button>
                         )}
 
                         {aiLoading && !aiAnalysis && (
                             <div className="flex-center" style={{ flexDirection: 'column', gap: 8, padding: 12 }}>
                                 <Loader2 className="animate-spin" size={20} style={{ color: 'var(--text-2)' }} />
-                                <span className="t-caption">Analyzing opponent data...</span>
+                                <span className="t-caption">{t('op.analyzing')}</span>
                             </div>
                         )}
 
@@ -490,7 +493,7 @@ export default function OpponentView({
                                 <InlineNotice tone="error">
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                         <AlertCircle size={13} />
-                                        Analysis failed: {aiError}
+                                        {aiError}
                                     </span>
                                 </InlineNotice>
                                 <button
@@ -500,7 +503,7 @@ export default function OpponentView({
                                         onGenerateAI(true);
                                     }}
                                 >
-                                    Try Again
+                                    {t('net.retry')}
                                 </button>
                             </div>
                         )}
@@ -544,7 +547,7 @@ export default function OpponentView({
                                     fontSize: '0.625rem',
                                 }}
                             >
-                                <span>Powered by</span>
+                                <span>{t('op.poweredBy')}</span>
                                 <a
                                     href="https://openai.com"
                                     target="_blank"

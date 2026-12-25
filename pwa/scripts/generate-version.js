@@ -2,8 +2,15 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-// Look further back than we show: internal commits (CI, chores) are dropped.
-const MAX_RELEASE_COMMITS = 12;
+// Look further back than we show: internal releases (CI, chores) are dropped.
+const MAX_CANDIDATE_RELEASES = 10;
+const MAX_MAINLINE_COMMITS = 100;
+// Work that lands on the branch this soon after the previous push is the same release.
+const RELEASE_GAP_MS = 30 * 60 * 1000;
+const MAX_BULLETS = 6;
+// Keeps the prompt small when a merge brings in a long branch.
+const MAX_COMMITS_PER_RELEASE = 25;
+const MAX_MESSAGE_LENGTH = 1000;
 const MAX_RELEASES = 6;
 const INTERNAL_COMMIT_PATTERN = /^(ci|chore|build|test|refactor|docs|style)(\(.+\))?!?:|\b(workflow|github actions|trigger (a )?(fresh |new )?(pwa )?build|bump|lockfile|wrangler|cloudflare pages preview)\b/i;
 const OPENROUTER_MODEL = 'openai/gpt-6-luna';
@@ -57,33 +64,27 @@ async function main() {
   const build = getBuildNumber('HEAD');
   const commitHash = getCommitHash();
 
-  // Read the complete history before filtering so redacted commits do not
-  // reduce the number of visible release notes.
-  const rawCommits = getRecentCommits();
-  const commits = rawCommits
-    .filter(c => !c.message.includes('[redacted]'))
-    .slice(0, MAX_RELEASE_COMMITS);
-  console.log('Recent commits:');
-  commits.forEach(c => console.log(`  - [${c.date}] ${c.message}`));
+  const candidates = getCandidateReleases();
+  console.log('Recent releases:');
+  candidates.forEach(c => {
+    console.log(`  - [${c.date}] build ${c.build}, ${c.messages.length} commit(s)`);
+    c.messages.forEach(message => console.log(`      ${getSubject(message)}`));
+  });
 
   let releases;
 
   if (!apiKey) {
     console.warn('⚠️  OPENROUTER_API_KEY not found - skipping AI changelog');
-    releases = commits
-      .filter(c => !INTERNAL_COMMIT_PATTERN.test(getSubject(c.message)))
-      .map(createFallbackRelease);
+    releases = candidates.map(createFallbackRelease).filter(Boolean);
   } else {
     console.log(`\nGenerating changelog via OpenRouter (${OPENROUTER_MODEL}, low reasoning)...`);
     try {
-      releases = await generateChangelog(commits, apiKey);
+      releases = await generateChangelog(candidates, apiKey);
       console.log('Generated releases:');
       releases.forEach(r => console.log(`  - [${r.date}] ${r.changes.length} bullet(s)`));
     } catch (error) {
       console.warn('⚠️  Failed to generate AI changelog:', error.message);
-      releases = commits
-        .filter(c => !INTERNAL_COMMIT_PATTERN.test(getSubject(c.message)))
-        .map(createFallbackRelease);
+      releases = candidates.map(createFallbackRelease).filter(Boolean);
     }
   }
   releases = releases.slice(0, MAX_RELEASES);
@@ -127,51 +128,92 @@ function getCommitHash() {
   }
 }
 
-function getRecentCommits(count) {
+/** Commits in `range`, newest first. `date` is when the commit landed, not when it was written. */
+function readCommits(range, options = '') {
   try {
-    // Get full commit message (including body) and ISO date for each commit
-    // Use a unique delimiter to separate commits
     const output = execSync(
-      `git log${count ? ` -${count}` : ''} --pretty=format:"%H|||HASHDELIM|||%B|||DATEDELIM|||%aI|||COMMITDELIM|||"`,
-      { encoding: 'utf8' }
+      `git log ${options} --pretty=format:"%H%x1f%P%x1f%cI%x1f%B%x1e" ${range}`,
+      { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
     );
     return output
-      .split('|||COMMITDELIM|||')
+      .split('\x1e')
+      .map(entry => entry.trim())
       .filter(Boolean)
       .map(entry => {
-        const [hash, rest] = entry.split('|||HASHDELIM|||');
-        const [message, date] = rest.split('|||DATEDELIM|||');
-        return {
-          hash: hash.trim(),
-          message: message.trim(),
-          date: date.trim()
-        };
+        const [hash, parents, date, message] = entry.split('\x1f');
+        return { hash, date, message: message.trim(), isMerge: parents.includes(' ') };
       });
   } catch {
     return [];
   }
 }
 
-function createFallbackRelease(commit) {
-  const subject = getSubject(commit.message);
+/**
+ * Groups history into releases without asking anything of how PRs are merged.
+ * Only the main line counts, so a merged branch is one release however many
+ * commits it holds, and pushes shortly after each other are combined.
+ */
+function getCandidateReleases() {
+  const mainline = readCommits('HEAD', `--first-parent -${MAX_MAINLINE_COMMITS}`);
+  const groups = [];
+
+  for (const commit of mainline) {
+    const group = groups[groups.length - 1];
+    const previous = group?.[group.length - 1];
+    if (previous && Date.parse(previous.date) - Date.parse(commit.date) <= RELEASE_GAP_MS) {
+      group.push(commit);
+    } else {
+      if (groups.length > MAX_CANDIDATE_RELEASES) break;
+      groups.push([commit]);
+    }
+  }
+
+  return groups
+    .map(group => ({
+      build: getBuildNumber(group[0].hash),
+      date: group[0].date,
+      messages: group
+        .filter(commit => !isRedacted(commit))
+        .flatMap(commit => commit.isMerge
+          ? [commit, ...readCommits(`${commit.hash}^1..${commit.hash}`, '--no-merges')]
+          : [commit])
+        .filter(commit => !isRedacted(commit))
+        .map(commit => commit.message)
+        .slice(0, MAX_COMMITS_PER_RELEASE),
+    }))
+    .filter(candidate => candidate.messages.length > 0)
+    .slice(0, MAX_CANDIDATE_RELEASES);
+}
+
+function isRedacted(commit) {
+  return commit.message.includes('[redacted]');
+}
+
+/** Commit subjects as notes; null when nothing in the release is worth showing. */
+function createFallbackRelease(candidate) {
+  const subjects = candidate.messages
+    .map(getSubject)
+    .filter(subject => subject && !/^Merge\b/.test(subject) && !INTERNAL_COMMIT_PATTERN.test(subject));
+  if (subjects.length === 0) return null;
   return {
-    build: getBuildNumber(commit.hash),
-    date: commit.date,
-    changes: [`🛠️ ${subject || 'Includes the latest improvements'}`],
+    build: candidate.build,
+    date: candidate.date,
+    changes: subjects.slice(0, MAX_BULLETS).map(subject => `🛠️ ${subject}`),
   };
 }
 
-async function generateChangelog(commits, apiKey) {
-  if (commits.length === 0) {
+async function generateChangelog(candidates, apiKey) {
+  if (candidates.length === 0) {
     throw new Error('No commits found to generate changelog');
   }
 
-  const prompt = `Convert these git commit messages into user-friendly release notes in English.
+  const prompt = `Convert these releases of an app into user-friendly release notes in English. Each release lists the git commit messages it contains.
 
 Rules:
-- Return exactly one item for every commit index. Never omit an index.
-- Set "userFacing" to false for commits a player of the app would never notice: CI/CD, deploys, build or preview config, dependency bumps, refactors, tests, docs, tooling, "trigger build" commits. Give those an empty "bullets" array.
-- For each user-facing commit, provide 1-4 bullet points depending on how much content there is
+- Return exactly one item for every release index. Never omit an index.
+- Set "userFacing" to false for releases a player of the app would never notice: CI/CD, deploys, build or preview config, dependency bumps, refactors, tests, docs, tooling, "trigger build" commits. Give those releases an empty "bullets" array.
+- For each user-facing release, provide 1-${MAX_BULLETS} bullet points depending on how much content there is
+- Describe the end result of a release. Combine commits about the same thing, leave out internal ones, and skip anything a later commit in the same release undoes or replaces. Commits are listed newest first
 - Start each bullet with an emoji
 - Focus on what the user experiences, not technical details
 - Keep each bullet under 80 characters
@@ -183,8 +225,10 @@ Rules:
 Example output:
 {"releases":[{"index":0,"userFacing":true,"bullets":["🎨 New design for the home screen","⚡ Faster loading times"]},{"index":1,"userFacing":false,"bullets":[]},{"index":2,"userFacing":true,"bullets":["🐛 Fixes a crash on startup"]}]}
 
-Commits:
-${commits.map((c, i) => `${i}. ${c.message}`).join('\n')}`;
+Releases:
+${candidates.map((candidate, i) => `### Release ${i}\n${candidate.messages
+    .map(message => `- ${message.slice(0, MAX_MESSAGE_LENGTH)}`)
+    .join('\n')}`).join('\n\n')}`;
 
   let parsed;
   const maxRetries = MAX_AI_ATTEMPTS;
@@ -225,40 +269,36 @@ ${commits.map((c, i) => `${i}. ${c.message}`).join('\n')}`;
     }
 
     const parsedItems = Array.isArray(parsed) ? parsed : [];
-    const coveredCount = commits.filter((_, index) => {
+    const coveredCount = candidates.filter((_, index) => {
       const item = parsedItems.find(p => Number(p?.index) === index);
       return item?.userFacing === false || (Array.isArray(item?.bullets) && item.bullets.length > 0);
     }).length;
 
-    if (coveredCount === commits.length) {
-      console.log(`  All ${commits.length} commits covered on attempt ${attempt}`);
+    if (coveredCount === candidates.length) {
+      console.log(`  All ${candidates.length} releases covered on attempt ${attempt}`);
       break;
     }
 
-    console.warn(`  Attempt ${attempt}: Only ${coveredCount}/${commits.length} commits covered, retrying...`);
+    console.warn(`  Attempt ${attempt}: Only ${coveredCount}/${candidates.length} releases covered, retrying...`);
 
     if (attempt === maxRetries) {
       console.warn('  Max retries reached, using partial coverage');
     }
   }
 
-  const releases = commits
-    .map((commit, index) => {
+  const releases = candidates
+    .map((candidate, index) => {
       const item = Array.isArray(parsed)
         ? parsed.find(p => Number(p?.index) === index)
         : null;
       if (item?.userFacing === false) return null;
-      if (!item && INTERNAL_COMMIT_PATTERN.test(getSubject(commit.message))) return null;
 
       const bullets = Array.isArray(item?.bullets)
         ? item.bullets.filter(bullet => typeof bullet === 'string' && bullet.trim())
         : [];
+      if (bullets.length === 0) return createFallbackRelease(candidate);
 
-      return {
-        build: getBuildNumber(commit.hash),
-        date: commit.date,
-        changes: bullets.length > 0 ? bullets : createFallbackRelease(commit).changes,
-      };
+      return { build: candidate.build, date: candidate.date, changes: bullets.slice(0, MAX_BULLETS) };
     })
     .filter(Boolean);
 
@@ -296,7 +336,7 @@ async function requestOpenRouter(prompt, apiKey) {
                     bullets: {
                       type: 'array',
                       items: { type: 'string' },
-                      maxItems: 4,
+                      maxItems: MAX_BULLETS,
                     },
                   },
                   required: ['index', 'userFacing', 'bullets'],
@@ -309,7 +349,7 @@ async function requestOpenRouter(prompt, apiKey) {
           },
         },
       },
-      max_tokens: 2000,
+      max_tokens: 4000,
     }),
   });
 

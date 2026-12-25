@@ -1,6 +1,7 @@
 'use client';
 
 import { useLanguage } from '@/lib/i18n';
+import { attendanceIcons } from './attendanceIcons';
 
 interface AvailabilityCountsProps {
     present: number;
@@ -11,33 +12,53 @@ interface AvailabilityCountsProps {
     inactive: number;
 }
 
-const items = [
+const answers = [
     { key: 'present', labelKey: 'att.in', tone: 'ok' },
     { key: 'maybe', labelKey: 'att.maybe', tone: 'warn' },
     { key: 'notPresent', labelKey: 'att.out', tone: 'no' },
-    { key: 'unknown', labelKey: 'att.none', tone: 'tbd' },
 ] as const;
 
-/** Compact category counts shown when full player names are hidden. */
-export default function AvailabilityCounts({
-    present,
-    maybe,
-    notPresent,
-    unknown,
-    inactive,
-}: AvailabilityCountsProps) {
+const silent = [
+    { key: 'unknown', labelKey: 'att.none', color: 'var(--text-2)' },
+    { key: 'inactive', labelKey: 'att.inactive', color: 'var(--text-3)' },
+] as const;
+
+/**
+ * Compact category counts shown when full player names are hidden. Icons keep
+ * it to one line: answers as chips, players without an answer quietly at the end.
+ */
+export default function AvailabilityCounts(counts: AvailabilityCountsProps) {
     const { t } = useLanguage();
-    const values = { present, maybe, notPresent, unknown };
 
     return (
-        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }} aria-label={t('att.counts')}>
-            {items.map(({ key, labelKey, tone }) => (
-                <span key={key} className="chip" data-tone={tone}>
-                    <span>{t(labelKey)}</span>
-                    <span className="t-num" style={{ fontWeight: 600 }}>{values[key]}</span>
-                </span>
-            ))}
-            {inactive > 0 && <span className="chip">{t('att.inactiveMore', { count: inactive })}</span>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }} role="group" aria-label={t('att.counts')}>
+            {answers.map(({ key, labelKey, tone }) => {
+                const Icon = attendanceIcons[key];
+                return (
+                    <span key={key} className="chip" data-tone={tone} role="img" aria-label={`${t(labelKey)}: ${counts[key]}`}>
+                        <Icon size={11} strokeWidth={2.5} aria-hidden />
+                        {counts[key]}
+                    </span>
+                );
+            })}
+            <span style={{ display: 'flex', gap: 10, marginLeft: 'auto', fontSize: 'var(--fs-3xs)' }}>
+                {silent.map(({ key, labelKey, color }) => {
+                    if (key === 'inactive' && counts.inactive === 0) return null;
+                    const Icon = attendanceIcons[key];
+                    return (
+                        <span
+                            key={key}
+                            className="t-num"
+                            role="img"
+                            aria-label={`${t(labelKey)}: ${counts[key]}`}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color }}
+                        >
+                            <Icon size={11} strokeWidth={2.5} aria-hidden />
+                            {counts[key]}
+                        </span>
+                    );
+                })}
+            </span>
         </div>
     );
 }

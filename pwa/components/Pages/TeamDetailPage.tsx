@@ -11,9 +11,11 @@ import type { ScraperTeam, ScraperPlayer } from '@/lib/useData';
 import { fetchScraperPlayers } from '@/lib/useData';
 import { API_BASE_URL } from '@/lib/config';
 import { hapticPatterns } from '@/lib/haptic';
+import { useLanguage } from '@/lib/i18n';
 import { ListSection, Row, MetricRow } from '../ui/ListSection';
 import { EmptyState, SegmentedControl } from '../ui/controls';
 import GlassMenu from '../ui/GlassMenu';
+import { outcomeLabels, outcomeLetters } from '../MatchBoard/MatchResult';
 import { pageZIndex, useBackClose, useNavLevel } from '@/lib/navHistory';
 
 const teamDetailTabs = ['overview', 'matches', 'squad'] as const;
@@ -53,6 +55,7 @@ export default function TeamDetailPage({
     onClose,
     onSelectMatch,
 }: TeamDetailPageProps) {
+    const { t } = useLanguage();
     const level = useNavLevel();
     const zBase = pageZIndex(level);
     const [showImage, setShowImage] = useState(false);
@@ -277,7 +280,7 @@ export default function TeamDetailPage({
                     style={{ zIndex: zBase }}
                     role="dialog"
                     aria-modal="true"
-                    aria-label={team?.name || 'Team detail'}
+                    aria-label={team?.name || t('lg.team')}
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
                     exit={pageExit}
@@ -292,7 +295,7 @@ export default function TeamDetailPage({
                                     hapticPatterns.tap();
                                     onClose();
                                 }}
-                                aria-label="Back"
+                                aria-label={t('c.back')}
                             >
                                 <ChevronLeft size={18} />
                             </button>
@@ -329,7 +332,7 @@ export default function TeamDetailPage({
                                     hapticPatterns.tap();
                                     setMenuOpen(o => !o);
                                 }}
-                                aria-label="More options"
+                                aria-label={t('c.more')}
                                 aria-expanded={menuOpen}
                                 style={menuOpen ? { background: 'var(--bg-subtle-strong)', color: 'var(--text-1)' } : undefined}
                             >
@@ -341,7 +344,7 @@ export default function TeamDetailPage({
                         <div className="flow-header-tabs">
                             <SegmentedControl
                                 pagerRef={scrollRef}
-                                aria-label="Team views"
+                                aria-label={t('tm.views')}
                                 value={activeTab}
                                 onChange={(tab) => {
                                     hapticPatterns.tap();
@@ -350,9 +353,9 @@ export default function TeamDetailPage({
                                     scrollToView(tab);
                                 }}
                                 options={[
-                                    { value: 'overview', label: 'Overview' },
-                                    { value: 'matches', label: 'Matches' },
-                                    { value: 'squad', label: 'Squad' },
+                                    { value: 'overview', label: t('tm.overview') },
+                                    { value: 'matches', label: t('home.title') },
+                                    { value: 'squad', label: t('mp.squad') },
                                 ]}
                             />
                         </div>
@@ -375,7 +378,7 @@ export default function TeamDetailPage({
                             style={{ textDecoration: 'none' }}
                         >
                             <ExternalLink size={16} style={{ color: 'var(--text-2)' }} />
-                            View on LZV Cup
+                            {t('tm.openLzv')}
                         </a>
                     </GlassMenu>
 
@@ -464,22 +467,22 @@ export default function TeamDetailPage({
 
                                 {/* Season stats */}
                                 {team.rank !== undefined && (
-                                    <ListSection label="Season stats">
+                                    <ListSection label={t('tm.season')}>
                                         <MetricRow
-                                            label="Rank"
+                                            label={t('tm.rank')}
                                             value={
                                                 <span style={{ color: team.rank === 1 ? 'var(--warn)' : undefined }}>
                                                     #{team.rank}
                                                 </span>
                                             }
                                         />
-                                        <MetricRow label="Points" value={team.points || 0} />
+                                        <MetricRow label={t('tm.points')} value={team.points || 0} />
                                         <MetricRow
-                                            label="Record (W-D-L)"
+                                            label={t('tm.record')}
                                             value={`${team.wins || 0}-${team.draws || 0}-${team.losses || 0}`}
                                         />
                                         <MetricRow
-                                            label="Goal difference"
+                                            label={t('tm.gd')}
                                             value={
                                                 <span style={{ color: (team.goalDifference || 0) >= 0 ? 'var(--ok)' : 'var(--no)' }}>
                                                     {(team.goalDifference || 0) >= 0 ? '+' : ''}
@@ -492,7 +495,7 @@ export default function TeamDetailPage({
 
                                 {/* Recent form */}
                                 {(loadingMatches || recentForm.length > 0) && (
-                                    <ListSection label="Recent form">
+                                    <ListSection label={t('tm.form')}>
                                         <div className="row row-static" style={{ gap: 7 }}>
                                             {loadingMatches
                                                 ? Array.from({ length: 5 }).map((_, i) => (
@@ -513,7 +516,7 @@ export default function TeamDetailPage({
                                                             border: `1px solid rgb(var(--${result === 'W' ? 'ok' : result === 'L' ? 'no' : 'warn'}-rgb) / 0.26)`,
                                                         }}
                                                     >
-                                                        {result}
+                                                        {t(outcomeLetters[result])}
                                                     </span>
                                                 ))}
                                         </div>
@@ -521,20 +524,20 @@ export default function TeamDetailPage({
                                 )}
 
                                 {/* Goal profile */}
-                                <ListSection label="Goal profile">
-                                    <MetricRow label="Played" value={team.matchesPlayed || 0} />
+                                <ListSection label={t('tm.goalProfile')}>
+                                    <MetricRow label={t('pd.played')} value={team.matchesPlayed || 0} />
                                     <MetricRow
-                                        label="Goals for"
+                                        label={t('tm.goalsFor')}
                                         value={<span style={{ color: 'var(--ok)' }}>{team.goalsFor || 0}</span>}
                                     />
                                     <MetricRow
-                                        label="Goals against"
+                                        label={t('tm.goalsAgainst')}
                                         value={<span style={{ color: 'var(--no)' }}>{team.goalsAgainst || 0}</span>}
                                     />
                                 </ListSection>
 
                                 {/* Win rate */}
-                                <ListSection label="Win rate">
+                                <ListSection label={t('tm.winRate')}>
                                     <div className="row row-static" style={{ alignItems: 'center', gap: 14, paddingTop: 12, paddingBottom: 12 }}>
                                         <span
                                             className="t-num"
@@ -544,10 +547,10 @@ export default function TeamDetailPage({
                                         </span>
                                         <span style={{ flex: 1, minWidth: 0 }}>
                                             <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 600 }}>
-                                                {team.wins || 0}/{team.matchesPlayed || 0} matches won
+                                                {t('tm.won', { n: team.wins || 0, count: team.matchesPlayed || 0 })}
                                             </span>
                                             <span style={{ display: 'block', fontSize: 'var(--fs-3xs)', color: 'var(--text-3)', marginTop: 1 }}>
-                                                {team.wins || 0} wins · {team.draws || 0} draws · {team.losses || 0} losses
+                                                {t('tm.wins', { count: team.wins || 0 })} · {t('tm.draws', { count: team.draws || 0 })} · {t('tm.losses', { count: team.losses || 0 })}
                                             </span>
                                             <span style={{ display: 'block', marginTop: 6, height: 5, borderRadius: 'var(--r-full)', background: 'var(--bg-subtle)', overflow: 'hidden' }}>
                                                 <motion.span
@@ -563,10 +566,10 @@ export default function TeamDetailPage({
 
                                 {/* Team info */}
                                 {(team.colors || team.manager || team.description) && (
-                                    <ListSection label="Team info">
+                                    <ListSection label={t('tm.info')}>
                                         {team.colors && <Row icon={<Palette size={15} />} title={team.colors} />}
                                         {team.manager && (
-                                            <Row icon={<UserCircle size={15} />} title={team.manager} subtitle="Manager" />
+                                            <Row icon={<UserCircle size={15} />} title={team.manager} subtitle={t('tm.manager')} />
                                         )}
                                         {team.description && (
                                             <div className="row row-static">
@@ -588,7 +591,7 @@ export default function TeamDetailPage({
                                         <div className="spinner" />
                                     </div>
                                 ) : matches.length === 0 ? (
-                                    <EmptyState title="No matches available" compact />
+                                    <EmptyState title={t('home.empty')} compact />
                                 ) : (
                                     <div className="list-section">
                                         {[...matches]
@@ -651,19 +654,19 @@ export default function TeamDetailPage({
                                                         {player.name}
                                                     </span>
                                                     <span className="t-num" style={{ display: 'block', fontSize: 'var(--fs-3xs)', color: 'var(--text-3)', marginTop: 1 }}>
-                                                        {player.gamesPlayed} games
+                                                        {t('c.matches', { count: player.gamesPlayed })}
                                                     </span>
                                                 </span>
                                                 <span className="t-num" style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-2)', flexShrink: 0 }}>
-                                                    <span style={{ color: 'var(--ok)', fontWeight: 600 }}>{player.goals}</span> G
+                                                    <span style={{ color: 'var(--ok)', fontWeight: 600 }}>{player.goals}</span> {t('tm.g')}
                                                     {' · '}
-                                                    <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{player.assists}</span> A
+                                                    <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{player.assists}</span> {t('tm.a')}
                                                 </span>
                                             </div>
                                         ))}
                                     </div>
                                 ) : (
-                                    <EmptyState title="No player stats available" compact />
+                                    <EmptyState title={t('tm.noStats')} compact />
                                 )}
                             </div>
                         </div>
@@ -688,7 +691,7 @@ export default function TeamDetailPage({
                                     animate={{ scale: 1 }}
                                     exit={{ scale: 0.9 }}
                                     src={team.imageBase64}
-                                    alt={team?.name || 'Team'}
+                                    alt={team?.name || t('lg.team')}
                                     style={{
                                         maxWidth: '100%',
                                         maxHeight: '80vh',
@@ -702,7 +705,7 @@ export default function TeamDetailPage({
                                         hapticPatterns.tap();
                                         setShowImage(false);
                                     }}
-                                    aria-label="Close image"
+                                    aria-label={t('c.close')}
                                     style={{ position: 'absolute', top: 'calc(var(--safe-top) + 16px)', right: 16 }}
                                 >
                                     <X size={16} />
@@ -718,10 +721,11 @@ export default function TeamDetailPage({
 }
 
 function MatchRow({ match, teamName, onOpen }: { match: ScraperMatch; teamName: string; onOpen: () => void }) {
+    const { t } = useLanguage();
     if (!teamName || !match) {
         return (
             <div className="row row-static" style={{ opacity: 0.5 }}>
-                <span className="t-caption">Loading match...</span>
+                <span className="t-caption">{t('c.loading')}</span>
             </div>
         );
     }
@@ -737,8 +741,8 @@ function MatchRow({ match, teamName, onOpen }: { match: ScraperMatch; teamName: 
     const resultColor = result === 'W' ? 'var(--ok)' : result === 'L' ? 'var(--no)' : 'var(--warn)';
     const resultToken = result === 'W' ? 'ok' : result === 'L' ? 'no' : 'warn';
 
-    const dateStr = formatDateSafe(match.date, { day: 'numeric', month: 'short' }, 'TBD');
-    const timeStr = formatTimeSafe(match.date, { hour: '2-digit', minute: '2-digit' }, 'TBD');
+    const dateStr = formatDateSafe(match.date, { day: 'numeric', month: 'short' }, t('tm.tbd'));
+    const timeStr = formatTimeSafe(match.date, { hour: '2-digit', minute: '2-digit' }, t('tm.tbd'));
 
     const hasDetail = isPlayed && !isForfait && typeof match.resultId === 'number';
     const RowTag = hasDetail ? 'button' : 'div';
@@ -765,9 +769,9 @@ function MatchRow({ match, teamName, onOpen }: { match: ScraperMatch; teamName: 
                     fontWeight: 600,
                     flexShrink: 0,
                 }}
-                aria-label={isForfait ? 'Forfait' : !isPlayed ? 'Scheduled' : `Result ${result}`}
+                aria-label={isForfait ? t('c.forfait') : !isPlayed ? t('tm.scheduled') : t(outcomeLabels[result])}
             >
-                {isForfait ? 'F' : !isPlayed ? <Calendar size={13} /> : result}
+                {isForfait ? 'F' : !isPlayed ? <Calendar size={13} /> : t(outcomeLetters[result])}
             </span>
 
             <span style={{ flex: 1, minWidth: 0 }}>
@@ -796,7 +800,7 @@ function MatchRow({ match, teamName, onOpen }: { match: ScraperMatch; teamName: 
                         overflow: 'hidden',
                     }}
                 >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', opacity: 0.6 }} aria-label={isHome ? 'Home' : 'Away'}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', opacity: 0.6 }} aria-label={isHome ? t('tm.home') : t('tm.away')}>
                         {isHome ? <Home size={10} strokeWidth={2} /> : <Navigation size={10} strokeWidth={2} />}
                     </span>
                     <span>{dateStr} · {timeStr}</span>
@@ -814,11 +818,16 @@ function MatchRow({ match, teamName, onOpen }: { match: ScraperMatch; teamName: 
                         flexShrink: 0,
                     }}
                 >
-                    {isForfait ? 'Forfait' : `${teamScore} - ${opponentScore}`}
+                    {isForfait ? t('c.forfait') : `${teamScore} - ${opponentScore}`}
                 </span>
             )}
-            {hasDetail && (
-                <ChevronRight size={15} aria-hidden style={{ color: 'var(--text-3)', flexShrink: 0, marginLeft: -4 }} />
+            {/* Always takes its space next to a result, so scores and "Forfait" end on one line. */}
+            {(isPlayed || isForfait) && (
+                <ChevronRight
+                    size={15}
+                    aria-hidden
+                    style={{ color: 'var(--text-3)', flexShrink: 0, marginLeft: -4, visibility: hasDetail ? undefined : 'hidden' }}
+                />
             )}
         </RowTag>
     );

@@ -10,6 +10,7 @@ import { isSameTeamName } from '@/lib/teamNameMatching';
 import { formatMatchDate, formatTimeSafe } from '@/lib/dateUtils';
 import type { Match } from '@/lib/mockData';
 import type { RosterPlayer, StatusGroup } from '../../MatchBoard/types';
+import { attendanceIcons } from '../../MatchBoard/attendanceIcons';
 import { useOpponentTeamData } from './useOpponentTeamData';
 import { ForfaitNotice, ResponsePicker, SegmentedControl } from '../../ui/controls';
 import GlassMenu from '../../ui/GlassMenu';
@@ -174,16 +175,17 @@ export default function MatchPage({
     const canAnswer = !isFinished && !match.forfait;
 
     const statusGroups: StatusGroup[] = [
-        { title: t('att.in'), players: present, color: 'var(--ok)' },
-        { title: t('att.maybe'), players: maybe, color: 'var(--warn)' },
-        { title: t('att.out'), players: absent, color: 'var(--no)' },
+        { title: t('att.in'), icon: attendanceIcons.present, players: present, color: 'var(--ok)' },
+        { title: t('att.maybe'), icon: attendanceIcons.maybe, players: maybe, color: 'var(--warn)' },
+        { title: t('att.out'), icon: attendanceIcons.notPresent, players: absent, color: 'var(--no)' },
         {
             title: t('att.none'),
+            icon: attendanceIcons.unknown,
             players: unknown,
             color: 'var(--tbd)',
             action: canAnswer ? { label: t('share.remind'), onSelect: () => setShowShare(true) } : undefined,
         },
-        { title: t('att.inactive'), hint: t('att.inactiveHint'), players: inactive, color: 'var(--text-3)' },
+        { title: t('att.inactive'), icon: attendanceIcons.inactive, hint: t('att.inactiveHint'), players: inactive, color: 'var(--text-3)' },
     ];
 
     // Current user status for calendar

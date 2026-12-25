@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { API_BASE_URL } from './config';
+import { translate } from './i18n';
 import { EMPTY_GOALS_DATA, type GoalsData } from './goals';
 import { MOCK_LZV_LINKS, getMockGoalsData } from './mockData';
 import { getUseMockData } from './useData';
@@ -61,6 +62,6 @@ export async function setPlayerLzvLink(playerId: number, lzvPlayerExternalId: nu
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ lzvPlayerExternalId }),
     });
-    if (res.status === 409) throw new Error('Run SQL migration 009 in Supabase first.');
-    if (!res.ok) throw new Error('Failed to save LZV link');
+    if (res.status === 409) throw new Error(translate('lz.migration'));
+    if (!res.ok) throw new Error(translate('lz.saveFailed'));
 }

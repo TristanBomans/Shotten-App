@@ -2,6 +2,7 @@
 
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { hapticPatterns } from '@/lib/haptic';
+import { useLanguage } from '@/lib/i18n';
 
 export type StatsMode = 'attendance' | 'goals';
 
@@ -15,6 +16,7 @@ interface StatsModeHeaderProps {
 
 /** Season Wrapped entry above the leaderboards (only once the season is over). */
 export default function StatsModeHeader({ onOpenWrapped }: StatsModeHeaderProps) {
+    const { t } = useLanguage();
     if (!onOpenWrapped) return null;
     return (
         <div className="list-section" style={{ marginBottom: 'var(--sp-4)' }}>
@@ -43,7 +45,7 @@ export default function StatsModeHeader({ onOpenWrapped }: StatsModeHeaderProps)
                 <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 600 }}>Season Wrapped</span>
                     <span style={{ display: 'block', fontSize: 'var(--fs-3xs)', color: 'var(--text-3)', marginTop: 2 }}>
-                        The team&apos;s season on one shareable card
+                        {t('wr.teamEntry')}
                     </span>
                 </span>
                 <ChevronRight size={16} style={{ color: 'var(--text-3)', flexShrink: 0 }} aria-hidden />

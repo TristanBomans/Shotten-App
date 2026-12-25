@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { Award } from 'lucide-react';
-import { hapticPatterns } from '@/lib/haptic';
 import { useMotmVotes } from '@/lib/motm';
 import { getMotmVotingState, summarizeMotm } from '@/lib/motmRules';
 import type { Match, Player } from '@/lib/mockData';
 import { useLanguage } from '@/lib/i18n';
+import { LeaderboardCell, LeaderboardHead, LeaderboardRow, LeaderboardValue, sharedPlace } from '../Stats/LeaderboardTable';
+
+const VOTES_WIDTH = 50;
 
 interface MotmLeaderboardProps {
     matches: Match[];
@@ -32,6 +34,8 @@ export default function MotmLeaderboard({ matches, players, currentPlayerId, onS
         .map(p => ({ player: p, ...(summary.get(p.id) ?? { awards: 0, votes: 0 }) }))
         .filter(r => r.awards > 0 || r.votes > 0)
         .sort((a, b) => b.awards - a.awards || b.votes - a.votes || a.player.name.localeCompare(b.player.name));
+    // Votes break ties between awards, so only a full tie shares a place.
+    const scores = rows.map(r => r.awards * 10_000 + r.votes);
     const closedCount = votable.length - openCount;
 
     if (votable.length === 0) return null;
@@ -53,67 +57,31 @@ export default function MotmLeaderboard({ matches, players, currentPlayerId, onS
                         <span className="t-caption">{loading ? t('mm.loading') : t('mm.none')}</span>
                     </div>
                 ) : (
-                    rows.map((row, i) => {
-                        const isMe = row.player.id === currentPlayerId;
-                        return (
-                            <button
-                                key={row.player.id}
-                                className="row"
-                                onClick={() => {
-                                    hapticPatterns.tap();
-                                    onSelectPlayer?.(row.player.id);
-                                }}
-                                aria-label={`${t('mm.rowAria', { name: row.player.name, awards: row.awards })}, ${t('c.votes', { count: row.votes })}`}
-                                style={{ minHeight: 48, background: isMe ? 'var(--bg-subtle)' : undefined }}
-                            >
-                                <span
-                                    className="t-num"
-                                    style={{
-                                        width: 26,
-                                        textAlign: 'center',
-                                        fontSize: 'var(--fs-2xs)',
-                                        fontWeight: 600,
-                                        color: i < 3 ? 'var(--text-1)' : 'var(--text-3)',
-                                        flexShrink: 0,
-                                    }}
+                    <>
+                        <LeaderboardHead name={t('st.colPlayer')}>
+                            <LeaderboardCell width={VOTES_WIDTH}>{t('mm.votes')}</LeaderboardCell>
+                            <LeaderboardCell>{t('mm.awards')}</LeaderboardCell>
+                        </LeaderboardHead>
+                        {rows.map((row, i) => {
+                            const place = sharedPlace(scores, i);
+                            return (
+                                <LeaderboardRow
+                                    key={row.player.id}
+                                    place={place}
+                                    showPlace={place === i + 1}
+                                    name={row.player.name}
+                                    isMe={row.player.id === currentPlayerId}
+                                    label={`${t('mm.rowAria', { name: row.player.name, awards: row.awards })}, ${t('c.votes', { count: row.votes })}`}
+                                    onSelect={() => onSelectPlayer?.(row.player.id)}
                                 >
-                                    {i + 1}
-                                </span>
-                                <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                                    <span
-                                        style={{
-                                            display: 'block',
-                                            fontSize: 'var(--fs-sm)',
-                                            fontWeight: isMe ? 600 : 500,
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            whiteSpace: 'nowrap',
-                                        }}
-                                    >
-                                        {row.player.name}
-                                    </span>
-                                    <span className="t-num" style={{ display: 'block', fontSize: 'var(--fs-3xs)', color: 'var(--text-3)', marginTop: 2 }}>
-                                        {t('mm.received', { count: row.votes })}
-                                    </span>
-                                </span>
-                                <span
-                                    className="t-num"
-                                    style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 4,
-                                        fontSize: 'var(--fs-sm)',
-                                        fontWeight: 600,
-                                        color: row.awards > 0 ? 'var(--warn)' : 'var(--text-3)',
-                                        flexShrink: 0,
-                                    }}
-                                >
-                                    <Award size={14} aria-hidden />
-                                    {row.awards}
-                                </span>
-                            </button>
-                        );
-                    })
+                                    <LeaderboardCell width={VOTES_WIDTH} style={{ fontSize: 'var(--fs-xs)', color: 'var(--text-2)' }}>
+                                        {row.votes}
+                                    </LeaderboardCell>
+                                    <LeaderboardValue value={row.awards} />
+                                </LeaderboardRow>
+                            );
+                        })}
+                    </>
                 )}
             </div>
             {openCount > 0 && (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Copy, Database, Users } from 'lucide-react';
+import { translate, useLanguage } from '@/lib/i18n';
 
 type Step = 'checking' | 'init-db' | 'manual-sql' | 'team' | 'done';
 
@@ -11,6 +12,7 @@ interface SetupWizardProps {
 }
 
 export default function SetupWizard({ onComplete }: SetupWizardProps) {
+    const { t } = useLanguage();
     const [step, setStep] = useState<Step>('checking');
     const [error, setError] = useState<string | null>(null);
     const [manualSql, setManualSql] = useState('');
@@ -31,12 +33,12 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
                     setStep('manual-sql');
                     return;
                 }
-                if (!res.ok) throw new Error(data.details || data.error || 'Initialisatie mislukt');
+                if (!res.ok) throw new Error(data.details || data.error || translate('su.initFailed'));
 
                 setStep('team');
             })
             .catch((e) => {
-                setError(e instanceof Error ? e.message : 'Initialisatie mislukt');
+                setError(e instanceof Error ? e.message : translate('su.initFailed'));
             })
             .finally(() => setBusy(false));
     }, []);
@@ -47,14 +49,14 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
         try {
             const res = await fetch('/api/setup');
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Controle mislukt');
+            if (!res.ok) throw new Error(data.error || t('su.checkFailed'));
             if (!data.tablesExist) {
-                setError('Tabellen nog niet gevonden. Heb je de SQL uitgevoerd in de Supabase SQL Editor?');
+                setError(t('su.noTables'));
                 return;
             }
             setStep('team');
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Controle mislukt');
+            setError(e instanceof Error ? e.message : t('su.checkFailed'));
         } finally {
             setBusy(false);
         }
@@ -66,18 +68,18 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            setError('Kopiëren mislukt — selecteer de SQL manueel.');
+            setError(t('su.copyFailed'));
         }
     };
 
     const createTeam = async () => {
         const id = parseInt(externalId, 10);
         if (!teamName.trim()) {
-            setError('Vul een teamnaam in.');
+            setError(t('su.needName'));
             return;
         }
         if (!Number.isInteger(id) || id <= 0) {
-            setError('Vul een geldig LZV team ID in (4-cijferig getal).');
+            setError(t('su.needId'));
             return;
         }
 
@@ -90,11 +92,11 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
                 body: JSON.stringify({ name: teamName.trim(), lzvExternalId: id }),
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Team aanmaken mislukt');
+            if (!res.ok) throw new Error(data.error || t('su.createFailed'));
             setStep('done');
             setTimeout(onComplete, 800);
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Team aanmaken mislukt');
+            setError(e instanceof Error ? e.message : t('su.createFailed'));
         } finally {
             setBusy(false);
         }
@@ -141,17 +143,17 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
                 </div>
 
                 <h1 style={{ fontSize: 'var(--fs-xl)', fontWeight: 600, marginBottom: 8 }}>
-                    Eerste installatie
+                    {t('su.title')}
                 </h1>
                 <p style={{ color: 'var(--text-2)', fontSize: 'var(--fs-sm)', marginBottom: 24 }}>
-                    De database is nog leeg. We richten eerst de tabellen in en koppelen daarna je team.
+                    {t('su.intro')}
                 </p>
 
                 {(step === 'checking' || step === 'init-db') && (
                     <div className="flex-center" style={{ padding: 32, flexDirection: 'column', gap: 12 }}>
                         <div className="spinner" />
                         <p style={{ color: 'var(--text-2)', fontSize: 'var(--fs-sm)' }}>
-                            Database-tabellen worden aangemaakt…
+                            {t('su.creatingTables')}
                         </p>
                     </div>
                 )}
@@ -161,9 +163,7 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
                         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                             <Database size={20} style={{ flexShrink: 0, marginTop: 2 }} />
                             <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-2)' }}>
-                                De tabellen moeten eenmalig manueel aangemaakt worden. Voer onderstaande
-                                SQL uit in de Supabase SQL Editor (Dashboard → SQL Editor → New query)
-                                en klik daarna op &quot;Opnieuw controleren&quot;.
+                                {t('su.manual')}
                             </p>
                         </div>
                         <textarea
@@ -186,7 +186,7 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
                         <div style={{ display: 'flex', gap: 10 }}>
                             <button type="button" className="btn btn-secondary" onClick={copySql} style={{ flex: 1 }}>
                                 {copied ? <Check size={16} /> : <Copy size={16} />}
-                                {copied ? 'Gekopieerd' : 'Kopieer SQL'}
+                                {copied ? t('mp.copied') : t('su.copy')}
                             </button>
                             <button
                                 type="button"
@@ -195,7 +195,7 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
                                 disabled={busy}
                                 style={{ flex: 1 }}
                             >
-                                {busy ? 'Controleren…' : 'Opnieuw controleren'}
+                                {busy ? t('su.checking') : t('su.recheck')}
                             </button>
                         </div>
                     </div>
@@ -206,31 +206,30 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
                         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                             <Users size={20} style={{ flexShrink: 0, marginTop: 2 }} />
                             <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-2)' }}>
-                                Tabellen zijn aangemaakt. Voeg nu je team toe. Het LZV team ID vind je
-                                in de URL van je teampagina op lzvcup.be.
+                                {t('su.teamIntro')}
                             </p>
                         </div>
                         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 600 }}>Teamnaam</span>
+                            <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 600 }}>{t('su.teamName')}</span>
                             <input
                                 type="text"
                                 value={teamName}
                                 onChange={(e) => setTeamName(e.target.value)}
-                                placeholder="bv. Wille ma ni kunne"
+                                placeholder={t('su.eg', { value: 'Wille ma ni kunne' })}
                                 className="field"
-                                aria-label="Teamnaam"
+                                aria-label={t('su.teamName')}
                             />
                         </label>
                         <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 600 }}>LZV team ID</span>
+                            <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 600 }}>{t('su.teamId')}</span>
                             <input
                                 type="number"
                                 inputMode="numeric"
                                 value={externalId}
                                 onChange={(e) => setExternalId(e.target.value)}
-                                placeholder="bv. 1319"
+                                placeholder={t('su.eg', { value: '1319' })}
                                 className="field"
-                                aria-label="LZV team ID"
+                                aria-label={t('su.teamId')}
                             />
                         </label>
                         <button
@@ -239,7 +238,7 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
                             onClick={createTeam}
                             disabled={busy}
                         >
-                            {busy ? 'Opslaan…' : 'Team aanmaken'}
+                            {busy ? t('su.saving') : t('su.create')}
                         </button>
                     </div>
                 )}
@@ -248,7 +247,7 @@ export default function SetupWizard({ onComplete }: SetupWizardProps) {
                     <div className="flex-center" style={{ padding: 32, flexDirection: 'column', gap: 12 }}>
                         <Check size={32} style={{ color: 'var(--primary)' }} />
                         <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--text-2)' }}>
-                            Installatie voltooid!
+                            {t('su.done')}
                         </p>
                     </div>
                 )}

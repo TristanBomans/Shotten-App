@@ -1,14 +1,13 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
-import { LineChart, Line, ReferenceLine, YAxis } from 'recharts';
 import { Flame, Snowflake, Trophy } from 'lucide-react';
 import { hapticPatterns } from '@/lib/haptic';
-import { RANKS, type PlayerWithStats, type AttendanceHistoryPoint } from '../StatsView';
+import { RANKS, type PlayerWithStats } from '../StatsView';
 import { formatMatchDate } from '@/lib/dateUtils';
 import FlowPage from '../ui/FlowPage';
 import { ListSection } from '../ui/ListSection';
 import { StatusChip } from '../ui/controls';
+import AttendanceCurve from '../Stats/AttendanceCurve';
 import PlayerMotmSummary from '../Motm/PlayerMotmSummary';
 import { MatchGoalsBadge, PlayerGoalsSection, WrappedEntrySection } from '../Stats/PlayerGoalsSection';
 import type { PlayerGoalStats } from '@/lib/goals';
@@ -69,22 +68,10 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
                         {t('pd.ofMatches', { n: s.presentCount, count: s.totalMatches })}
                     </span>
                 </div>
-                <div
-                    aria-hidden
-                    style={{
-                        height: 4,
-                        marginTop: 10,
-                        borderRadius: 'var(--r-full)',
-                        background: 'var(--bg-subtle-strong)',
-                        overflow: 'hidden',
-                    }}
-                >
-                    <div style={{ height: '100%', width: `${s.attendancePct}%`, background: 'var(--text-2)' }} />
-                </div>
 
                 {s.attendanceHistory && s.attendanceHistory.length > 1 && (
-                    <div style={{ marginTop: 12 }}>
-                        <AttendanceSparkline history={s.attendanceHistory} />
+                    <div style={{ marginTop: 14 }}>
+                        <AttendanceCurve history={s.attendanceHistory} />
                     </div>
                 )}
 
@@ -194,82 +181,5 @@ export default function PlayerDetailPage({ open, player, rank, onClose, goals, s
                 )}
             </ListSection>
         </FlowPage>
-    );
-}
-
-function AttendanceSparkline({ history }: { history: AttendanceHistoryPoint[] }) {
-    const containerRef = useRef<HTMLDivElement>(null);
-    const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
-
-    useEffect(() => {
-        const el = containerRef.current;
-        if (!el) return;
-
-        const update = () => {
-            const { width, height } = el.getBoundingClientRect();
-            const fallbackWidth = typeof window !== 'undefined'
-                ? Math.max(280, Math.min(window.innerWidth - 56, 520))
-                : 320;
-            const nextWidth = Math.round(width || fallbackWidth);
-            const nextHeight = Math.round(height || 180);
-
-            if (nextWidth > 0 && nextHeight > 0) {
-                setDimensions({ width: nextWidth, height: nextHeight });
-            }
-        };
-
-        update();
-
-        if (typeof ResizeObserver === 'undefined') {
-            window.addEventListener('resize', update);
-            return () => window.removeEventListener('resize', update);
-        }
-
-        const observer = new ResizeObserver(() => update());
-        observer.observe(el);
-        return () => observer.disconnect();
-    }, []);
-
-    if (history.length < 2) return null;
-
-    const pcts = history.map((point) => point.attendancePct);
-    const visualMin = Math.min(...pcts, 0);
-    const visualMax = Math.max(...pcts, 100);
-    const pctRange = Math.max(visualMax - visualMin, 10);
-    const yPadding = Math.max(10, Math.round(pctRange * 0.45));
-    const chartMin = Math.max(0, visualMin - yPadding);
-    const chartMax = Math.min(100, visualMax + yPadding);
-
-    return (
-        <div ref={containerRef} style={{ position: 'relative', width: '100%', height: 180 }}>
-            {dimensions && (
-                <LineChart
-                    width={dimensions.width}
-                    height={dimensions.height}
-                    data={history}
-                    margin={{ top: 10, right: 8, bottom: 10, left: 24 }}
-                >
-                    <YAxis
-                        domain={[chartMin, chartMax]}
-                        tick={{ fontSize: 10, fill: 'var(--text-3)' }}
-                        tickFormatter={(v: number) => `${v}%`}
-                        width={24}
-                        axisLine={false}
-                        tickLine={false}
-                    />
-                    <ReferenceLine y={25} stroke="var(--border-subtle)" strokeDasharray="3 3" strokeOpacity={0.5} />
-                    <ReferenceLine y={50} stroke="var(--border-subtle)" strokeDasharray="3 3" strokeOpacity={0.8} />
-                    <ReferenceLine y={75} stroke="var(--border-subtle)" strokeDasharray="3 3" strokeOpacity={0.5} />
-                    <Line
-                        type="monotone"
-                        dataKey="attendancePct"
-                        stroke="var(--text-2)"
-                        strokeWidth={2}
-                        dot={false}
-                        isAnimationActive={false}
-                    />
-                </LineChart>
-            )}
-        </div>
     );
 }

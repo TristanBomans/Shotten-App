@@ -72,7 +72,7 @@ function setSpacing(ctx: CanvasRenderingContext2D, px: number) {
     (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`;
 }
 
-export async function renderWrappedCard(model: WrappedCardModel): Promise<HTMLCanvasElement> {
+export async function renderWrappedCard(model: WrappedCardModel, footer: string): Promise<HTMLCanvasElement> {
     if (document.fonts?.ready) await document.fonts.ready;
     const p = readPalette();
     const font = fontFamily();
@@ -207,8 +207,7 @@ export async function renderWrappedCard(model: WrappedCardModel): Promise<HTMLCa
     ctx.fillText('SHOTTEN', pad, H - pad - 4);
     setSpacing(ctx, 0);
     ctx.font = `500 26px ${font}`;
-    const right = model.kind === 'team' ? 'Team recap' : 'Player recap';
-    ctx.fillText(right, W - pad - ctx.measureText(right).width, H - pad - 4);
+    ctx.fillText(footer, W - pad - ctx.measureText(footer).width, H - pad - 4);
 
     return canvas;
 }

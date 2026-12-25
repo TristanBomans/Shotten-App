@@ -1,25 +1,25 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Check, LogOut, Database, Wifi, WifiOff, Bell, Smartphone, RefreshCw, Users, UserCog, Trophy, Palette, Flag, User, History, Languages, Minimize2 } from 'lucide-react';
+import { Check, LogOut, Database, Wifi, WifiOff, Bell, Smartphone, RefreshCw, Users, UserCog, Trophy, Palette, Flag, History, Languages, Minimize2 } from 'lucide-react';
 import { getUseMockData, setUseMockData } from '@/lib/useData';
 import { NOTIFICATIONS_PREF_EVENT, disableMatchPush, enableMatchPush, setNotificationsPref } from '@/lib/pushSettings';
 import { isWebPushSupported } from '@/lib/webPushClient';
 import { hapticPatterns } from '@/lib/haptic';
-import { formatRelativeTime, useWhatsNew } from '@/lib/whatsNew';
+import { useWhatsNew } from '@/lib/whatsNew';
 import PlayerManagementPage from './Pages/PlayerManagementPage';
 import VersionHistoryPage from './Pages/VersionHistoryPage';
 import HiddenAdminPage from './Pages/HiddenAdminPage';
 import RespondAsPlayerPage from './Pages/RespondAsPlayerPage';
 import ForfaitMatchesPage from './Pages/ForfaitMatchesPage';
-import AbsencesSettingsSection from './Absences/AbsencesSettingsSection';
+import AbsencesSettingsRow from './Absences/AbsencesSettingsRow';
 import { INCLUDE_FORFAIT_EVENT, INCLUDE_FORFAIT_STORAGE_KEY } from './StatsView';
 import { ListSection, Row } from './ui/ListSection';
 import { Switch } from './ui/controls';
 import Sheet from './ui/Sheet';
 import { useNav } from '@/lib/navContext';
 import type { NavEntry, PageKind } from '@/lib/navStack';
-import { useLanguage, type Translate } from '@/lib/i18n';
+import { useLanguage } from '@/lib/i18n';
 import type { Language } from '@/lib/language';
 import { useReduceMotionPref } from '@/lib/motionSettings';
 
@@ -36,18 +36,6 @@ interface SettingsViewProps {
 /** Settings-owned pages: open when anywhere in the stack (legacy `respond` without a match id only). */
 const isOpenIn = (stack: NavEntry[], kind: PageKind) =>
     stack.some((entry) => entry.kind === kind && (kind !== 'respond' || !entry.id));
-
-function getVersionSubtitle(
-    t: Translate,
-    { build, latestDate, unseenCount }: ReturnType<typeof useWhatsNew>,
-) {
-    if (build === null || !latestDate) return t('set.viewChangelog');
-    const updated = t('set.updated', { when: formatRelativeTime(latestDate).toLowerCase() });
-    if (unseenCount > 0) {
-        return `${updated} · ${t('set.newReleases', { count: unseenCount })}`;
-    }
-    return t('set.version', { build, when: updated });
-}
 
 const themeLabelKeys: Record<string, string> = {
     oled: 'set.oledBlack',
@@ -99,7 +87,7 @@ export default function SettingsView({
         isClient && localStorage.getItem('notificationsEnabled') === 'true'
     );
     const [notificationsBusy, setNotificationsBusy] = useState(false);
-    const [notificationsMessage, setNotificationsMessage] = useState<string | null>(null);
+    const [notificationsError, setNotificationsError] = useState<string | null>(null);
     const [pushSupported] = useState(() => (isClient ? isWebPushSupported() : true));
     const [hapticFeedback, setHapticFeedback] = useState(() =>
         !isClient || localStorage.getItem('hapticFeedback') !== 'false'
@@ -152,20 +140,18 @@ export default function SettingsView({
         if (notificationsBusy) return;
         hapticPatterns.toggle();
         setNotificationsBusy(true);
-        setNotificationsMessage(null);
+        setNotificationsError(null);
         try {
             if (!notificationsEnabled) {
-                const result = await enableMatchPush(playerId);
+                await enableMatchPush(playerId);
                 setNotificationsPref(true);
-                setNotificationsMessage(result.message);
             } else {
-                const result = await disableMatchPush();
+                await disableMatchPush();
                 setNotificationsPref(false);
-                setNotificationsMessage(result.message);
             }
         } catch (error) {
             const message = error instanceof Error ? error.message : t('push.failed');
-            setNotificationsMessage(message);
+            setNotificationsError(message);
         } finally {
             setNotificationsBusy(false);
         }
@@ -256,27 +242,22 @@ export default function SettingsView({
         setShowThemeSelector(false);
     };
 
-    const notificationsSubtitle = !pushSupported
+    // Only when there is something to say; the switch shows the state itself.
+    const notificationsNotice = !pushSupported
         ? t('set.installFirst')
         : notificationsBusy
             ? t('set.updating')
-            : notificationsMessage
-                ? notificationsMessage
-                : notificationsEnabled
-                    ? t('set.notifOnSub')
-                    : t('set.notifOffSub');
+            : notificationsError;
 
     return (
         <div className="screen">
-            <AbsencesSettingsSection playerId={playerId} />
-
-            {/* Preferences */}
-            <ListSection label={t('set.prefs')}>
+            {/* Matches: what a player comes here for most */}
+            <ListSection label={t('home.title')}>
                 <div style={{ opacity: notificationsBusy || !pushSupported ? 0.6 : 1 }}>
                     <Row
                         icon={<Bell size={16} />}
                         title={t('set.notifications')}
-                        subtitle={notificationsSubtitle}
+                        subtitle={notificationsNotice}
                         trailing={
                             <Switch
                                 checked={notificationsEnabled}
@@ -287,99 +268,36 @@ export default function SettingsView({
                         }
                     />
                 </div>
+                <AbsencesSettingsRow playerId={playerId} />
+            </ListSection>
 
-                <Row
-                    icon={<Smartphone size={16} />}
-                    title={t('set.haptic')}
-                    subtitle={t('set.hapticSub')}
-                    trailing={
-                        <Switch
-                            checked={hapticFeedback}
-                            onChange={handleToggleHaptic}
-                            aria-label={t('set.haptic')}
-                        />
-                    }
-                />
-
-                <Row
-                    icon={<Minimize2 size={16} />}
-                    title={t('set.reduceMotion')}
-                    subtitle={reduced ? t('set.reduceMotionOn') : t('set.reduceMotionOff')}
-                    trailing={
-                        <Switch
-                            checked={reduced}
-                            onChange={handleToggleReduceMotion}
-                            aria-label={t('set.reduceMotion')}
-                        />
-                    }
-                />
-
-                <Row
-                    icon={<Users size={16} />}
-                    title={t('set.fullNames')}
-                    subtitle={showFullNames ? t('set.fullNamesOn') : t('set.fullNamesOff')}
-                    trailing={
-                        <Switch
-                            checked={showFullNames}
-                            onChange={handleToggleFullNames}
-                            aria-label={t('set.fullNames')}
-                        />
-                    }
-                />
-
-                <Row
-                    icon={<History size={16} />}
-                    title={t('set.pastMatches')}
-                    subtitle={showPastMatches ? t('set.pastOn') : t('set.pastOff')}
-                    trailing={
-                        <Switch
-                            checked={showPastMatches}
-                            onChange={handleTogglePastMatches}
-                            aria-label={t('set.pastMatches')}
-                        />
-                    }
-                />
-
-                <Row
-                    icon={<Flag size={16} />}
-                    title={t('set.forfait')}
-                    subtitle={includeForfait ? t('set.forfaitOn') : t('set.forfaitOff')}
-                    trailing={
-                        <Switch
-                            checked={includeForfait}
-                            onChange={handleToggleIncludeForfait}
-                            aria-label={t('set.forfait')}
-                        />
-                    }
-                />
-
-                <Row
-                    icon={<Languages size={16} />}
-                    title={t('set.language')}
-                    subtitle={LANGUAGE_OPTIONS.find(o => o.id === language)?.native ?? t('set.languageSub')}
-                    chevron
-                    onClick={() => {
-                        hapticPatterns.tap();
-                        setShowLanguageSelector(true);
-                    }}
-                />
-
+            {/* Display */}
+            <ListSection label={t('set.displaySection')}>
                 <Row
                     icon={<Palette size={16} />}
                     title={t('set.appearance')}
-                    subtitle={t(themeLabelKeys[theme])}
+                    value={t(themeLabelKeys[theme])}
                     chevron
                     onClick={() => {
                         hapticPatterns.tap();
                         setShowThemeSelector(true);
                     }}
                 />
-
+                <Row
+                    icon={<Languages size={16} />}
+                    title={t('set.language')}
+                    value={LANGUAGE_OPTIONS.find(o => o.id === language)?.native}
+                    chevron
+                    onClick={() => {
+                        hapticPatterns.tap();
+                        setShowLanguageSelector(true);
+                    }}
+                />
                 {leagues.length > 1 && (
                     <Row
                         icon={<Trophy size={16} />}
                         title={t('set.league')}
-                        subtitle={defaultLeague || `${t('set.leagueAuto')} (${t('set.leagueAutoSub').toLowerCase()})`}
+                        value={defaultLeague || t('set.leagueAuto')}
                         chevron
                         onClick={() => {
                             hapticPatterns.tap();
@@ -387,14 +305,38 @@ export default function SettingsView({
                         }}
                     />
                 )}
+                <Row
+                    icon={<Users size={16} />}
+                    title={t('set.fullNames')}
+                    trailing={<Switch checked={showFullNames} onChange={handleToggleFullNames} aria-label={t('set.fullNames')} />}
+                />
+                <Row
+                    icon={<History size={16} />}
+                    title={t('set.pastMatches')}
+                    trailing={<Switch checked={showPastMatches} onChange={handleTogglePastMatches} aria-label={t('set.pastMatches')} />}
+                />
+                <Row
+                    icon={<Minimize2 size={16} />}
+                    title={t('set.reduceMotion')}
+                    trailing={<Switch checked={reduced} onChange={handleToggleReduceMotion} aria-label={t('set.reduceMotion')} />}
+                />
+                <Row
+                    icon={<Smartphone size={16} />}
+                    title={t('set.haptic')}
+                    trailing={<Switch checked={hapticFeedback} onChange={handleToggleHaptic} aria-label={t('set.haptic')} />}
+                />
             </ListSection>
 
             {/* Team: per-match captain tools live in each match's ⋯ menu */}
             <ListSection label={t('set.teamSection')}>
                 <Row
+                    icon={<Flag size={16} />}
+                    title={t('set.forfait')}
+                    trailing={<Switch checked={includeForfait} onChange={handleToggleIncludeForfait} aria-label={t('set.forfait')} />}
+                />
+                <Row
                     icon={<UserCog size={16} />}
                     title={t('set.managePlayers')}
-                    subtitle={t('set.managePlayersSub')}
                     chevron
                     onClick={() => {
                         hapticPatterns.tap();
@@ -408,7 +350,7 @@ export default function SettingsView({
                 <Row
                     icon={<RefreshCw size={16} />}
                     title={t('set.versionHistory')}
-                    subtitle={getVersionSubtitle(t, whatsNew)}
+                    value={whatsNew.unseenCount === 0 && whatsNew.build !== null ? `v${whatsNew.build}` : undefined}
                     chevron
                     trailing={
                         whatsNew.unseenCount > 0 ? (
@@ -424,7 +366,6 @@ export default function SettingsView({
                     <Row
                         icon={<Bell size={16} />}
                         title={t('set.hiddenAdmin')}
-                        subtitle={t('set.hiddenAdminSub')}
                         chevron
                         onClick={() => {
                             hapticPatterns.tap();
@@ -432,6 +373,16 @@ export default function SettingsView({
                         }}
                     />
                 )}
+                <Row
+                    icon={<LogOut size={16} />}
+                    title={t('set.signOut')}
+                    value={playerName}
+                    destructive
+                    onClick={() => {
+                        hapticPatterns.tap();
+                        onLogout();
+                    }}
+                />
             </ListSection>
 
             {/* Developer Settings - Only on localhost */}
@@ -456,25 +407,6 @@ export default function SettingsView({
                     />
                 </ListSection>
             )}
-
-            {/* Account */}
-            <ListSection label={t('set.accountSection')}>
-                <Row
-                    icon={<User size={16} />}
-                    title={playerName || t('set.player')}
-                    subtitle={t('set.signedInSub')}
-                />
-                <Row
-                    icon={<LogOut size={16} />}
-                    title={t('set.signOut')}
-                    subtitle={t('set.signOutSub')}
-                    destructive
-                    onClick={() => {
-                        hapticPatterns.tap();
-                        onLogout();
-                    }}
-                />
-            </ListSection>
 
             {/* Default League Selector */}
             <Sheet

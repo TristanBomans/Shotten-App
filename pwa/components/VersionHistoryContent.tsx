@@ -2,11 +2,13 @@
 
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { useLanguage } from '@/lib/i18n';
 import { formatDateSafe } from '@/lib/dateUtils';
 import { formatRelativeTime, markReleasesSeen, useWhatsNew } from '@/lib/whatsNew';
 import { OpenAILogo } from '@/components/ui/OpenAILogo';
 
 export default function VersionHistoryContent() {
+    const { t } = useLanguage();
     const { loaded, releases, seenBuild } = useWhatsNew();
 
     useEffect(() => {
@@ -25,7 +27,7 @@ export default function VersionHistoryContent() {
         >
             {!loaded ? (
                 <div style={{ color: 'var(--text-3)', textAlign: 'center', padding: 40 }}>
-                    Loading...
+                    {t('c.loading')}
                 </div>
             ) : releases.length > 0 ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
@@ -52,7 +54,7 @@ export default function VersionHistoryContent() {
                                     color: 'var(--text-1)',
                                 }}>
                                     {(release.build ?? 0) > seenBuild && (
-                                        <span className="unread-dot" aria-label="New" />
+                                        <span className="unread-dot" aria-label={t('set.new')} />
                                     )}
                                     {formatDate(release.date)}
                                     {release.build !== undefined && (
@@ -95,7 +97,7 @@ export default function VersionHistoryContent() {
                     background: 'var(--bg-panel)',
                     borderRadius: 20,
                 }}>
-                    No changes available
+                    {t('vh.none')}
                 </div>
             )}
 
@@ -113,7 +115,7 @@ export default function VersionHistoryContent() {
                     fontSize: 'var(--fs-2xs)',
                 }}
             >
-                <span>Release notes powered by</span>
+                <span>{t('vh.poweredBy')}</span>
                 <a
                     href="https://openai.com"
                     target="_blank"

@@ -5,6 +5,7 @@ import { Download, Share2 } from 'lucide-react';
 import FlowPage from '../ui/FlowPage';
 import { InlineNotice } from '../ui/controls';
 import { hapticPatterns } from '@/lib/haptic';
+import { useLanguage } from '@/lib/i18n';
 import type { WrappedCardModel } from '@/lib/wrapped';
 import { WRAPPED_HEIGHT, WRAPPED_WIDTH, canvasToBlob, renderWrappedCard } from '@/lib/wrappedCanvas';
 
@@ -38,6 +39,7 @@ function useThemeKey() {
 }
 
 export default function WrappedPage({ open, model, onClose }: WrappedPageProps) {
+    const { t } = useLanguage();
     const theme = useThemeKey();
     const [rendered, setRendered] = useState<Rendered | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export default function WrappedPage({ open, model, onClose }: WrappedPageProps) 
         const card = JSON.parse(modelKey) as WrappedCardModel;
         let cancelled = false;
         let url: string | null = null;
-        renderWrappedCard(card)
+        renderWrappedCard(card, t(card.kind === 'team' ? 'wr.teamRecap' : 'wr.playerRecap'))
             .then(canvasToBlob)
             .then(blob => {
                 if (cancelled) return;
@@ -61,12 +63,16 @@ export default function WrappedPage({ open, model, onClose }: WrappedPageProps) 
                 const file = new File([blob], fileName(card), { type: 'image/png' });
                 setCanShareFiles(typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] }));
             })
-            .catch(e => !cancelled && setError(e instanceof Error ? e.message : 'Could not render card'));
+            .catch(e => {
+                if (cancelled) return;
+                console.warn('Could not render the Wrapped card:', e);
+                setError(t('wr.renderFailed'));
+            });
         return () => {
             cancelled = true;
             if (url) URL.revokeObjectURL(url);
         };
-    }, [open, modelKey, theme]);
+    }, [open, modelKey, theme, t]);
 
     const download = () => {
         if (!rendered || !model) return;
@@ -123,7 +129,7 @@ export default function WrappedPage({ open, model, onClose }: WrappedPageProps) 
                             // eslint-disable-next-line @next/next/no-img-element -- blob URL of the rendered card
                             <img
                                 src={rendered.url}
-                                alt={`Season Wrapped card for ${model.title}: ${model.hero.value} ${model.hero.label}, ${model.stats.map(s => `${s.label} ${s.value}`).join(', ')}`}
+                                alt={`Season Wrapped, ${model.title}: ${model.hero.value} ${model.hero.label}, ${model.stats.map(s => `${s.label} ${s.value}`).join(', ')}`}
                                 style={{ display: 'block', width: '100%', height: '100%' }}
                             />
                         ) : (
@@ -143,7 +149,7 @@ export default function WrappedPage({ open, model, onClose }: WrappedPageProps) 
                         {canShareFiles && (
                             <button className="btn btn-primary" style={{ flex: 1 }} onClick={share} disabled={!rendered}>
                                 <Share2 size={16} />
-                                Share
+                                {t('wr.share')}
                             </button>
                         )}
                         <button
@@ -156,7 +162,7 @@ export default function WrappedPage({ open, model, onClose }: WrappedPageProps) 
                             disabled={!rendered}
                         >
                             <Download size={16} />
-                            Save image
+                            {t('wr.save')}
                         </button>
                     </div>
                 </>

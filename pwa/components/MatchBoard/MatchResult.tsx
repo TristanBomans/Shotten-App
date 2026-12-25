@@ -3,13 +3,13 @@
 import type { MatchResult } from '@/lib/mockData';
 import { useLanguage } from '@/lib/i18n';
 
-const outcomeLabels: Record<MatchResult['outcome'], string> = {
+export const outcomeLabels: Record<MatchResult['outcome'], string> = {
     W: 'home.win',
     L: 'home.loss',
     D: 'home.draw',
 };
 
-const outcomeLetters: Record<MatchResult['outcome'], string> = { W: 'lg.w', L: 'lg.l', D: 'lg.d' };
+export const outcomeLetters: Record<MatchResult['outcome'], string> = { W: 'lg.w', L: 'lg.l', D: 'lg.d' };
 
 /** Compact W/L/D + scoreline for a finished match card. Scores read home–away, like the title. */
 export function MatchResultBadge({ result }: { result: MatchResult }) {

@@ -35,6 +35,8 @@ interface RowProps {
     icon?: ReactNode;
     title: ReactNode;
     subtitle?: ReactNode;
+    /** Current choice, shown quietly before the chevron. */
+    value?: ReactNode;
     trailing?: ReactNode;
     chevron?: boolean;
     onClick?: () => void;
@@ -47,6 +49,7 @@ export function Row({
     icon,
     title,
     subtitle,
+    value,
     trailing,
     chevron = false,
     onClick,
@@ -99,6 +102,22 @@ export function Row({
                     </span>
                 )}
             </span>
+            {value && (
+                <span
+                    className="t-num"
+                    style={{
+                        maxWidth: '50%',
+                        flexShrink: 0,
+                        fontSize: 'var(--fs-xs)',
+                        color: 'var(--text-3)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
+                    {value}
+                </span>
+            )}
             {trailing}
             {chevron && (
                 <ChevronRight size={16} style={{ color: 'var(--text-3)', flexShrink: 0 }} aria-hidden />
