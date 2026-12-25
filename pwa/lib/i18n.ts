@@ -121,7 +121,7 @@ const nl: Record<string, string> = {
     'ps.createFailed': 'Aanmaken mislukt',
 
     // ---- Instellingen ----
-    'set.teamSection': 'Team',
+    'set.teamSection': 'Ploeg',
     'set.appSection': 'App',
     'set.devSection': 'Developer',
     'set.notifications': 'Meldingen',

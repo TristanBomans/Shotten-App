@@ -216,7 +216,6 @@ export const MESSAGES: Record<string, readonly [en: string, nl: string, fr: stri
     'mm.loading': ['Loading votes…', 'Stemmen laden…', 'Chargement des votes…'],
     'mm.none': ['No votes yet. Vote after the next match.', 'Nog geen stemmen. Stem na de volgende match.', 'Pas encore de votes. Vote après le prochain match.'],
     'mm.noneCast': ['No votes were cast.', 'Er is niet gestemd.', 'Aucun vote.'],
-    'mm.received': ['{count} vote received | {count} votes received', '{count} stem gekregen | {count} stemmen gekregen', '{count} vote reçu | {count} votes reçus'],
     'mm.open': ['{count} vote is still open. Awards count once voting closes. | {count} votes are still open. Awards count once voting closes.', '{count} stemming loopt nog. Titels tellen zodra ze sluit. | {count} stemmingen lopen nog. Titels tellen zodra ze sluiten.', '{count} vote est encore ouvert. Les titres comptent après la clôture. | {count} votes sont encore ouverts. Les titres comptent après la clôture.'],
     'mm.rowAria': ['{name}, {awards}× man of the match', '{name}, {awards}× man van de match', '{name}, {awards}× homme du match'],
     'mm.saveFailed': ['Could not save your vote', 'Je stem opslaan is mislukt', 'Impossible d’enregistrer ton vote'],
@@ -231,6 +230,7 @@ export const MESSAGES: Record<string, readonly [en: string, nl: string, fr: stri
     'mm.youVoted': ['You voted for {name}.', 'Je stemde op {name}.', 'Tu as voté pour {name}.'],
     'mm.tapRemove': ['Tap again to remove your vote.', 'Tik opnieuw om je stem te verwijderen.', 'Touche encore pour retirer ton vote.'],
     'mm.teammate': ['a teammate', 'een ploegmaat', 'un coéquipier'],
+    'mm.votes': ['Votes', 'Stemmen', 'Votes'],
     'mm.awards': ['Awards', 'Titels', 'Titres'],
     'mm.votesReceived': ['Votes received', 'Stemmen gekregen', 'Votes reçus'],
 
