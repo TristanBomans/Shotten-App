@@ -5,6 +5,7 @@ import { ChevronRight, ExternalLink, Flag, MoreHorizontal } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/config';
 import { formatDateSafe, formatTimeSafe } from '@/lib/dateUtils';
 import { hapticPatterns } from '@/lib/haptic';
+import { useLanguage } from '@/lib/i18n';
 import { pageZIndex, useBackClose, useNavLevel } from '@/lib/navHistory';
 import type { LzvLineupPlayer, LzvMatchDetailResponse } from '@/lib/supabase';
 import FlowPage from '../ui/FlowPage';
@@ -62,6 +63,7 @@ export default function LzvMatchDetailPage({
     onOpenTeam,
     forfaitAction,
 }: LzvMatchDetailPageProps) {
+    const { t } = useLanguage();
     const [state, setState] = useState<LoadState>({ status: 'loading' });
     const [showMenu, setShowMenu] = useState(false);
     const zBase = pageZIndex(useNavLevel());
@@ -122,7 +124,7 @@ export default function LzvMatchDetailPage({
                         hapticPatterns.tap();
                         setShowMenu(prev => !prev);
                     }}
-                    aria-label="More"
+                    aria-label={t('c.more')}
                     aria-expanded={showMenu}
                     style={showMenu ? { background: 'var(--bg-subtle-strong)', color: 'var(--text-1)' } : undefined}
                 >
@@ -135,7 +137,7 @@ export default function LzvMatchDetailPage({
                         hapticPatterns.tap();
                         window.open(`https://www.lzvcup.be/results/detail/${resultId}`, '_blank');
                     }}
-                    aria-label="Open on LZV Cup"
+                    aria-label={t('tm.openLzv')}
                 >
                     <ExternalLink size={15} />
                 </button>
@@ -149,11 +151,11 @@ export default function LzvMatchDetailPage({
                 <>
                     {children}
                     <EmptyState
-                        title={state.status === 'missing' ? 'No match details yet' : 'Could not load match details'}
+                        title={state.status === 'missing' ? t('md.missing') : t('md.failed')}
                         description={
                             state.status === 'missing'
-                                ? 'Lineups and scorers show up here after the next LZV sync.'
-                                : 'Check your connection and try again.'
+                                ? t('md.missingDesc')
+                                : t('md.failedDesc')
                         }
                     />
                 </>
@@ -175,7 +177,7 @@ export default function LzvMatchDetailPage({
                             }}
                         >
                             <ExternalLink size={16} style={{ color: 'var(--text-2)' }} />
-                            Open on LZV Cup
+                            {t('tm.openLzv')}
                         </button>
                     )}
                     <div
@@ -187,7 +189,7 @@ export default function LzvMatchDetailPage({
                             marginTop: resultId !== null ? 4 : 0,
                         }}
                     >
-                        Captain
+                        {t('mp.captain')}
                     </div>
                     <button
                         className="menu-item"
@@ -200,7 +202,7 @@ export default function LzvMatchDetailPage({
                         style={forfaitAction.forfait ? undefined : { color: 'var(--no)' }}
                     >
                         <Flag size={16} style={{ color: forfaitAction.forfait ? 'var(--text-2)' : 'var(--no)' }} />
-                        {forfaitAction.forfait ? 'Undo forfait' : 'Mark as forfait'}
+                        {forfaitAction.forfait ? t('mp.undoForfait') : t('mp.markForfait')}
                     </button>
                 </GlassMenu>
             )}
@@ -258,11 +260,12 @@ function LineupSection({
     teamId?: number | null;
     onOpenTeam?: (lzvTeamId: number) => void;
 }) {
+    const { t } = useLanguage();
     return (
         <ListSection label={team}>
             {lineup.length === 0 ? (
                 <div className="row row-static">
-                    <span className="t-caption">Lineup not filled in yet</span>
+                    <span className="t-caption">{t('md.noLineup')}</span>
                 </div>
             ) : (
                 sortLineup(lineup).map((player) => (
@@ -283,7 +286,7 @@ function LineupSection({
                                 fontWeight: 600,
                                 flexShrink: 0,
                             }}
-                            aria-label={player.number !== null ? `Number ${player.number}` : undefined}
+                            aria-label={player.number !== null ? t('md.number', { n: player.number }) : undefined}
                         >
                             {player.number ?? '–'}
                         </span>
@@ -302,17 +305,17 @@ function LineupSection({
                                 {player.name}
                             </span>
                             {player.captain && (
-                                <span className="chip" title="Captain" aria-label="Captain">C</span>
+                                <span className="chip" title={t('mp.captain')} aria-label={t('mp.captain')}>C</span>
                             )}
                         </span>
                         <span className="t-num" style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-3)', flexShrink: 0 }}>
                             <span style={{ color: player.goals > 0 ? 'var(--ok)' : undefined, fontWeight: 600 }}>
                                 {player.goals}
-                            </span> G
+                            </span> {t('tm.g')}
                             {' · '}
                             <span style={{ color: player.assists > 0 ? 'var(--accent)' : undefined, fontWeight: 600 }}>
                                 {player.assists}
-                            </span> A
+                            </span> {t('tm.a')}
                         </span>
                     </div>
                 ))
@@ -328,7 +331,7 @@ function LineupSection({
                     style={{ minHeight: 44 }}
                 >
                     <span style={{ flex: 1, fontSize: 'var(--fs-xs)', fontWeight: 500, color: 'var(--accent)', textAlign: 'left' }}>
-                        Team page
+                        {t('md.teamPage')}
                     </span>
                     <ChevronRight size={15} aria-hidden style={{ color: 'var(--text-3)', flexShrink: 0 }} />
                 </button>

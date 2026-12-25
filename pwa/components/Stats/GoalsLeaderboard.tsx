@@ -1,9 +1,9 @@
 'use client';
 
-import { Goal } from 'lucide-react';
-import { hapticPatterns } from '@/lib/haptic';
+import { useLanguage } from '@/lib/i18n';
 import { rankScorers, type GoalsIndex } from '@/lib/goals';
 import type { PlayerWithStats } from '../StatsView';
+import { LeaderboardCell, LeaderboardHead, LeaderboardRow, LeaderboardValue, sharedPlace } from './LeaderboardTable';
 
 interface GoalsLeaderboardProps {
     players: PlayerWithStats[];
@@ -12,19 +12,22 @@ interface GoalsLeaderboardProps {
     onSelectPlayer?: (id: number) => void;
 }
 
+const mutedCell = { fontSize: 'var(--fs-xs)', color: 'var(--text-2)' };
+
 /** Second stats view: goals leaderboard from LZV data. */
 export default function GoalsLeaderboard({ players, goals, currentPlayerId, onSelectPlayer }: GoalsLeaderboardProps) {
+    const { t } = useLanguage();
     const ranked = rankScorers(players, goals);
     const unlinked = players.filter(p => p.stats.totalMatches > 0 && !goals.byPlayer.get(p.id)?.link).length;
-    const top = ranked[0];
-    const teamGoals = ranked.reduce((sum, r) => sum + r.goals.goals, 0);
+    const goalCounts = ranked.map(r => r.goals.goals);
+    const teamGoals = goalCounts.reduce((sum, count) => sum + count, 0);
 
     if (ranked.length === 0) {
         return (
             <div className="panel" style={{ padding: '24px 18px', textAlign: 'center' }}>
-                <h2 className="t-title" style={{ marginBottom: 6 }}>No goals linked yet</h2>
+                <h2 className="t-title" style={{ marginBottom: 6 }}>{t('st.goalsEmpty')}</h2>
                 <p className="t-body" style={{ maxWidth: 320, margin: '0 auto' }}>
-                    Goals come from lzvcup.be. Once players are linked to their LZV profile they show up here.
+                    {t('st.goalsEmptyBody')}
                 </p>
             </div>
         );
@@ -33,98 +36,43 @@ export default function GoalsLeaderboard({ players, goals, currentPlayerId, onSe
     return (
         <>
             <div className="section-label">
-                <span>Goals leaderboard</span>
-                <span className="t-num">{teamGoals}</span>
+                <span>{t('st.goals')}</span>
+                <span className="t-num">{t('st.goalCount', { count: teamGoals })}</span>
             </div>
             <div className="list-section">
+                <LeaderboardHead name={t('st.colPlayer')}>
+                    <LeaderboardCell>{t('st.colMatches')}</LeaderboardCell>
+                    {goals.hasAssists && <LeaderboardCell>{t('st.colAssists')}</LeaderboardCell>}
+                    <LeaderboardCell>{t('st.goals')}</LeaderboardCell>
+                </LeaderboardHead>
                 {ranked.map(({ player, goals: g }, i) => {
-                    const isMe = player.id === currentPlayerId;
-                    const maxGoals = Math.max(top?.goals.goals ?? 0, 1);
+                    const place = sharedPlace(goalCounts, i);
+                    const label = [
+                        player.name,
+                        t('st.goalCount', { count: g.goals }),
+                        ...(goals.hasAssists ? [t('st.assistCount', { count: g.assists })] : []),
+                        t('c.matches', { count: g.gamesPlayed }),
+                    ].join(', ');
                     return (
-                        <button
+                        <LeaderboardRow
                             key={player.id}
-                            className="row"
-                            onClick={() => {
-                                hapticPatterns.tap();
-                                onSelectPlayer?.(player.id);
-                            }}
-                            aria-label={`${player.name}, ${g.goals} goals${goals.hasAssists ? `, ${g.assists} assists` : ''}`}
-                            style={{ minHeight: 48, background: isMe ? 'var(--bg-subtle)' : undefined }}
+                            place={place}
+                            showPlace={place === i + 1}
+                            name={player.name}
+                            isMe={player.id === currentPlayerId}
+                            label={label}
+                            onSelect={() => onSelectPlayer?.(player.id)}
                         >
-                            <span
-                                className="t-num"
-                                style={{
-                                    width: 26,
-                                    textAlign: 'center',
-                                    fontSize: 'var(--fs-2xs)',
-                                    fontWeight: 600,
-                                    color: i < 3 && g.goals > 0 ? 'var(--text-1)' : 'var(--text-3)',
-                                    flexShrink: 0,
-                                }}
-                            >
-                                {i + 1}
-                            </span>
-                            <span
-                                className="flex-center"
-                                style={{ width: 20, height: 20, color: i === 0 && g.goals > 0 ? 'var(--warn)' : 'var(--text-3)', flexShrink: 0 }}
-                                aria-hidden
-                            >
-                                <Goal size={16} />
-                            </span>
-                            <span style={{ flex: 1, minWidth: 0 }}>
-                                <span
-                                    style={{
-                                        display: 'block',
-                                        fontSize: 'var(--fs-sm)',
-                                        fontWeight: isMe ? 600 : 500,
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                    }}
-                                >
-                                    {player.name}
-                                </span>
-                                <span
-                                    className="t-num"
-                                    style={{
-                                        display: 'block',
-                                        fontSize: 'var(--fs-3xs)',
-                                        color: 'var(--text-3)',
-                                        marginTop: 3,
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                    }}
-                                >
-                                    {g.gamesPlayed} {g.gamesPlayed === 1 ? 'match' : 'matches'}
-                                    {goals.hasAssists && <>{' · '}{g.assists} {g.assists === 1 ? 'assist' : 'assists'}</>}
-                                </span>
-                            </span>
-                            <span style={{ width: 48, textAlign: 'right', flexShrink: 0 }}>
-                                <span className="t-num" style={{ display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 600, color: g.goals ? 'var(--text-1)' : 'var(--text-3)' }}>
-                                    {g.goals}
-                                </span>
-                                <span
-                                    aria-hidden
-                                    style={{
-                                        display: 'block',
-                                        height: 3,
-                                        marginTop: 4,
-                                        borderRadius: 'var(--r-full)',
-                                        background: 'var(--bg-subtle-strong)',
-                                        overflow: 'hidden',
-                                    }}
-                                >
-                                    <span style={{ display: 'block', height: '100%', width: `${(g.goals / maxGoals) * 100}%`, background: 'var(--text-2)' }} />
-                                </span>
-                            </span>
-                        </button>
+                            <LeaderboardCell style={mutedCell}>{g.gamesPlayed}</LeaderboardCell>
+                            {goals.hasAssists && <LeaderboardCell style={mutedCell}>{g.assists}</LeaderboardCell>}
+                            <LeaderboardValue value={g.goals} />
+                        </LeaderboardRow>
                     );
                 })}
             </div>
             {unlinked > 0 && (
                 <p className="t-caption" style={{ padding: '6px 4px 0' }}>
-                    {unlinked} {unlinked === 1 ? 'player isn’t' : 'players aren’t'} linked to an LZV profile yet.
+                    {t('st.unlinked', { count: unlinked })}
                 </p>
             )}
         </>

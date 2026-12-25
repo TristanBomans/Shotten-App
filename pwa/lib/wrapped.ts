@@ -5,6 +5,7 @@
 // =============================================================================
 
 import type { Match } from './mockData';
+import type { Translate } from './i18n';
 import type { PlayerWithStats } from '@/components/StatsView';
 import { formatGoalsPerMatch, rankScorers, type GoalsIndex } from './goals';
 import { parseDateToTimestamp } from './dateUtils';
@@ -72,10 +73,10 @@ export function findBestWin(matches: Match[]): BestWin | null {
     return best;
 }
 
-function formatBestWin(win: BestWin | null): WrappedStat {
-    if (!win) return { label: 'Best win', value: 'Still waiting', detail: 'No wins on record', tone: 'tbd' };
+function formatBestWin(t: Translate, win: BestWin | null): WrappedStat {
+    if (!win) return { label: t('wr.bestWin'), value: t('wr.noWin'), detail: t('wr.noWinDetail'), tone: 'tbd' };
     return {
-        label: 'Best win',
+        label: t('wr.bestWin'),
         value: `${win.teamScore}–${win.opponentScore}`,
         detail: `vs ${opponentOf(win.match)}`,
         tone: 'ok',
@@ -108,10 +109,6 @@ export function seasonLabel(matches: Match[], now = Date.now()): string {
     return first === last ? String(first) : `${first}–${String(last).slice(-2)}`;
 }
 
-function plural(n: number, one: string, many = `${one}s`) {
-    return `${n} ${n === 1 ? one : many}`;
-}
-
 function firstName(name: string) {
     return name.split(/\s+/)[0] || name;
 }
@@ -120,6 +117,7 @@ function firstName(name: string) {
 export type MotmAwards = Map<number, number>;
 
 export function buildTeamWrapped(
+    t: Translate,
     players: PlayerWithStats[],
     matches: Match[],
     goals: GoalsIndex,
@@ -141,13 +139,13 @@ export function buildTeamWrapped(
     const top = rankScorers(active, goals)[0];
     if (top && top.goals.goals > 0) {
         stats.push({
-            label: 'Top scorer',
+            label: t('wr.topScorer'),
             value: firstName(top.player.name),
-            detail: `${plural(top.goals.goals, 'goal')} · ${formatGoalsPerMatch(top.goals.goalsPerMatch)} per match`,
+            detail: `${t('st.goalCount', { count: top.goals.goals })} · ${t('wr.perMatch', { n: formatGoalsPerMatch(top.goals.goalsPerMatch) })}`,
             tone: 'warn',
         });
     } else if (withResult.length > 0) {
-        stats.push({ label: 'Goals', value: `${goalsFor}–${goalsAgainst}`, detail: 'scored – conceded', tone: 'accent' });
+        stats.push({ label: t('st.goals'), value: `${goalsFor}–${goalsAgainst}`, detail: t('wr.scoredConceded'), tone: 'accent' });
     }
 
     const motmKing = [...players]
@@ -155,9 +153,9 @@ export function buildTeamWrapped(
         .sort((a, b) => b.awards - a.awards)[0];
     if (motmKing && motmKing.awards > 0) {
         stats.push({
-            label: 'Man of the match',
+            label: t('mm.title'),
             value: firstName(motmKing.player.name),
-            detail: `${plural(motmKing.awards, 'award')}`,
+            detail: t('wr.awards', { count: motmKing.awards }),
             tone: 'warn',
         });
     }
@@ -165,9 +163,9 @@ export function buildTeamWrapped(
     const streaker = [...active].sort((a, b) => b.stats.bestStreak - a.stats.bestStreak)[0];
     if (streaker && streaker.stats.bestStreak > 0) {
         stats.push({
-            label: 'Best streak',
+            label: t('wr.bestStreak'),
             value: firstName(streaker.name),
-            detail: `${streaker.stats.bestStreak} in a row present`,
+            detail: t('wr.inARow', { count: streaker.stats.bestStreak }),
             tone: 'ok',
         });
     }
@@ -175,7 +173,7 @@ export function buildTeamWrapped(
     const loyal = [...active].sort((a, b) => b.stats.attendancePct - a.stats.attendancePct || b.stats.presentCount - a.stats.presentCount)[0];
     if (loyal) {
         stats.push({
-            label: 'Most loyal',
+            label: t('wr.loyal'),
             value: firstName(loyal.name),
             detail: `${loyal.stats.attendancePct}% · ${loyal.stats.rank.name}`,
             tone: 'accent',
@@ -190,31 +188,32 @@ export function buildTeamWrapped(
     )[0];
     if (ghost) {
         const detail = ghost.stats.ghostCount > 0
-            ? `ghosted ${plural(ghost.stats.ghostCount, 'match', 'matches')}`
-            : `${ghost.stats.attendancePct}% · missed ${plural(ghost.stats.absentCount, 'match', 'matches')}`;
-        stats.push({ label: 'Biggest ghost', value: firstName(ghost.name), detail, tone: 'tbd' });
+            ? t('wr.ghosted', { count: ghost.stats.ghostCount })
+            : `${ghost.stats.attendancePct}% · ${t('wr.missed', { count: ghost.stats.absentCount })}`;
+        stats.push({ label: t('wr.ghost'), value: firstName(ghost.name), detail, tone: 'tbd' });
     }
 
-    stats.push(formatBestWin(findBestWin(played)));
+    stats.push(formatBestWin(t, findBestWin(played)));
 
     if (top && top.goals.goals > 0 && withResult.length > 0) {
-        stats.push({ label: 'Goals', value: `${goalsFor}–${goalsAgainst}`, detail: 'scored – conceded', tone: 'accent' });
+        stats.push({ label: t('st.goals'), value: `${goalsFor}–${goalsAgainst}`, detail: t('wr.scoredConceded'), tone: 'accent' });
     }
 
     const teamNames = teamNamesOf(matches);
     return {
         kind: 'team',
         season: seasonLabel(matches, now),
-        title: teamNames.join(' & ') || 'Our team',
+        title: teamNames.join(' & ') || t('wr.ourTeam'),
         subtitle: withResult.length > 0
-            ? `${plural(wins, 'win')} · ${plural(draws, 'draw')} · ${plural(losses, 'loss', 'losses')}`
-            : plural(active.length, 'player'),
-        hero: { value: String(played.length), label: played.length === 1 ? 'match played' : 'matches played' },
+            ? [t('tm.wins', { count: wins }), t('tm.draws', { count: draws }), t('tm.losses', { count: losses })].join(' · ')
+            : t('wr.players', { count: active.length }),
+        hero: { value: String(played.length), label: t('wr.matchesPlayed', { count: played.length }) },
         stats: stats.slice(0, 6),
     };
 }
 
 export function buildPlayerWrapped(
+    t: Translate,
     player: PlayerWithStats,
     leaderboardRank: number,
     playerCount: number,
@@ -227,60 +226,60 @@ export function buildPlayerWrapped(
     const stats: WrappedStat[] = [];
 
     stats.push({
-        label: 'Matches played',
+        label: t('wr.played'),
         value: String(s.presentCount),
-        detail: `of ${plural(s.totalMatches, 'match', 'matches')}`,
+        detail: t('wr.ofMatches', { count: s.totalMatches }),
         tone: 'neutral',
     });
 
     const g = goals.byPlayer.get(player.id);
     if (g?.link) {
         stats.push({
-            label: 'Goals',
+            label: t('st.goals'),
             value: String(g.goals),
             detail: goals.hasAssists
-                ? `${plural(g.assists, 'assist')} · ${formatGoalsPerMatch(g.goalsPerMatch)}/match`
-                : `${formatGoalsPerMatch(g.goalsPerMatch)} per match`,
+                ? `${t('st.assistCount', { count: g.assists })} · ${t('wr.perMatch', { n: formatGoalsPerMatch(g.goalsPerMatch) })}`
+                : t('wr.perMatch', { n: formatGoalsPerMatch(g.goalsPerMatch) }),
             tone: g.goals > 0 ? 'warn' : 'neutral',
         });
     }
 
     stats.push({
-        label: 'Best streak',
+        label: t('wr.bestStreak'),
         value: String(s.bestStreak),
-        detail: s.bestStreak === 1 ? 'match in a row' : 'matches in a row',
+        detail: t('wr.streakMatches', { count: s.bestStreak }),
         tone: 'ok',
     });
 
     stats.push({
-        label: 'Ghosted',
-        value: s.ghostCount === 0 ? 'Never' : String(s.ghostCount),
-        detail: s.ghostCount === 0 ? 'always answered' : s.ghostCount === 1 ? 'time, no answer' : 'times, no answer',
+        label: t('wr.ghostedTitle'),
+        value: s.ghostCount === 0 ? t('wr.never') : String(s.ghostCount),
+        detail: s.ghostCount === 0 ? t('wr.alwaysAnswered') : t('wr.timesGhosted', { count: s.ghostCount }),
         tone: s.ghostCount === 0 ? 'ok' : 'tbd',
     });
 
     const attendedIds = new Set(s.matchResults.filter(r => r.status === 'present').map(r => r.matchId));
     const attended = pastMatches(matches, now).filter(m => attendedIds.has(m.id));
     const bestWin = findBestWin(attended);
-    const win = formatBestWin(bestWin);
+    const win = formatBestWin(t, bestWin);
     const winGoals = bestWin ? g?.byMatch.get(bestWin.match.id)?.goals ?? 0 : 0;
-    if (winGoals > 0) win.detail = `${win.detail} · ${plural(winGoals, 'goal')}`;
+    if (winGoals > 0) win.detail = `${win.detail} · ${t('st.goalCount', { count: winGoals })}`;
     stats.push(win);
 
     const awards = motmAwards.get(player.id) ?? 0;
     if (awards > 0) {
         stats.push({
-            label: 'Man of the match',
+            label: t('mm.title'),
             value: `${awards}×`,
-            detail: 'voted best on the pitch',
+            detail: t('wr.votedBest'),
             tone: 'warn',
         });
     }
 
     stats.push({
-        label: 'Leaderboard',
+        label: t('st.title'),
         value: `#${leaderboardRank}`,
-        detail: `of ${plural(playerCount, 'player')}`,
+        detail: t('wr.ofPlayers', { count: playerCount }),
         tone: leaderboardRank <= 3 ? 'warn' : 'neutral',
     });
 
@@ -290,7 +289,7 @@ export function buildPlayerWrapped(
         season: seasonLabel(matches, now),
         title: player.name,
         subtitle: [s.rank.name, teamNames.join(' & ')].filter(Boolean).join(' · '),
-        hero: { value: `${s.attendancePct}%`, label: 'attendance', progress: s.attendancePct / 100 },
+        hero: { value: `${s.attendancePct}%`, label: t('wr.attendance'), progress: s.attendancePct / 100 },
         stats: stats.slice(0, 6),
     };
 }

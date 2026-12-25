@@ -9,6 +9,7 @@ import {
     type ScraperPlayer,
 } from '@/lib/useData';
 import { API_BASE_URL } from '@/lib/config';
+import { translate } from '@/lib/i18n';
 import { isHomeTeamForMatch } from '@/lib/teamNameMatching';
 
 interface UseOpponentTeamDataProps {
@@ -271,11 +272,11 @@ export function useOpponentTeamData({
             setAiAnalysis(data.analysis);
             aiCacheRef.current.set(cacheKey, data.analysis);
             if (force && data.refreshFailed) {
-                setAiError('Could not regenerate the report');
+                setAiError(translate('op.regenerateFailed'));
             }
         } catch (error) {
             console.error('AI analysis error:', error);
-            setAiError(error instanceof Error ? error.message : 'Failed to generate analysis');
+            setAiError(translate('op.aiFailed'));
         } finally {
             setAiLoading(false);
         }

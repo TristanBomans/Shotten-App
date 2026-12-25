@@ -58,6 +58,7 @@ export interface AttendanceHistoryPoint {
     matchIndex: number;
     attendancePct: number;
     matchName: string;
+    date: string;
 }
 
 export const INCLUDE_FORFAIT_STORAGE_KEY = 'statsIncludeForfait';
@@ -162,6 +163,7 @@ function calculatePlayerStats(player: Player, allMatches: Match[], includeForfai
             matchIndex: index + 1,
             attendancePct: Math.round((runningPresent / (index + 1)) * 100),
             matchName: match.name,
+            date: match.date,
         };
     });
 
@@ -191,6 +193,11 @@ function formatCountdownLong(t: Translate, diffMs: number): string {
     if (days > 0) return t('c.days', { count: days });
     if (hours > 0) return t('c.hours', { count: hours });
     return t('c.minutes', { count: mins });
+}
+
+/** Leaderboard place; players with the same rate share it. */
+function attendancePlace(ranked: PlayerWithStats[], pct: number): number {
+    return ranked.findIndex(p => p.stats.attendancePct === pct) + 1;
 }
 
 export default function StatsView({
@@ -270,11 +277,11 @@ export default function StatsView({
     }, [motmVotes, motmMatches, now]);
     const wrappedModel = useMemo(() => {
         if (!wrappedTarget) return null;
-        if (wrappedTarget.kind === 'team') return buildTeamWrapped(playerStats, matches, goalsIndex, motmAwards, now);
+        if (wrappedTarget.kind === 'team') return buildTeamWrapped(t, playerStats, matches, goalsIndex, motmAwards, now);
         const index = playerStats.findIndex(p => p.id === wrappedTarget.playerId);
         if (index < 0) return null;
-        return buildPlayerWrapped(playerStats[index], index + 1, playerStats.length, matches, goalsIndex, motmAwards, now);
-    }, [wrappedTarget, playerStats, matches, goalsIndex, motmAwards, now]);
+        return buildPlayerWrapped(t, playerStats[index], attendancePlace(playerStats, playerStats[index].stats.attendancePct), playerStats.length, matches, goalsIndex, motmAwards, now);
+    }, [t, wrappedTarget, playerStats, matches, goalsIndex, motmAwards, now]);
 
     const hasLeaderboardData = useMemo(
         () => playerStats.some(p => p.stats.totalMatches > 0),
@@ -428,7 +435,7 @@ export default function StatsView({
                 <PlayerDetailPage
                     open={Boolean(selectedPlayer)}
                     player={selectedPlayer || ({} as PlayerWithStats)}
-                    rank={selectedPlayer ? playerStats.findIndex(p => p.id === selectedPlayer.id) + 1 : 0}
+                    rank={selectedPlayer ? attendancePlace(playerStats, selectedPlayer.stats.attendancePct) : 0}
                     onClose={() => onSelectPlayer?.(null)}
                 />
             </div>
@@ -475,7 +482,7 @@ export default function StatsView({
             <PlayerDetailPage
                 open={Boolean(selectedPlayer)}
                 player={selectedPlayer || ({} as PlayerWithStats)}
-                rank={selectedPlayer ? playerStats.findIndex(p => p.id === selectedPlayer.id) + 1 : 0}
+                rank={selectedPlayer ? attendancePlace(playerStats, selectedPlayer.stats.attendancePct) : 0}
                 onClose={() => onSelectPlayer?.(null)}
                 goals={selectedPlayer ? goalsIndex.byPlayer.get(selectedPlayer.id) : undefined}
                 showAssists={goalsIndex.hasAssists}

@@ -28,15 +28,12 @@ export default function SquadView({ statusGroups, currentPlayerId, onOpenPlayer 
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {statusGroups.map(({ title, hint, action, players, color }) => (
+            {statusGroups.map(({ title, icon: Icon, hint, action, players, color }) => (
                 players.length > 0 && (
                     <section key={title} style={{ marginBottom: 'var(--sp-5)' }}>
                         <div className="section-label">
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                <span
-                                    aria-hidden
-                                    style={{ width: 6, height: 6, borderRadius: '50%', background: color }}
-                                />
+                                <Icon size={12} strokeWidth={2.5} aria-hidden style={{ color, flexShrink: 0 }} />
                                 {title}
                                 {hint && <span style={{ fontWeight: 400, color: 'var(--text-3)' }}>· {hint}</span>}
                             </span>

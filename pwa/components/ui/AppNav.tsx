@@ -90,7 +90,7 @@ export default function AppNav({ currentView, onNavigate, isHidden = false }: Ap
                 ref={rootRef}
                 className="tabbar"
                 data-hidden={isHidden}
-                aria-label="Primary"
+                aria-label={t('nav.main')}
                 style={{ '--tab-count': navItems.length, '--tab-index': Math.max(0, activeIndex) } as CSSProperties}
             >
                 <span ref={thumbRef} className="tabbar-thumb" aria-hidden />
@@ -104,7 +104,7 @@ export default function AppNav({ currentView, onNavigate, isHidden = false }: Ap
                         className="tabbar-item"
                         data-tab={id}
                         aria-current={activeView === id ? 'page' : undefined}
-                        aria-label={hasUnread(id) ? `${label}, new release notes` : label}
+                        aria-label={hasUnread(id) ? t('nav.unread', { label }) : label}
                         title={label}
                         onClick={() => handleNavigate(id)}
                     >
@@ -116,7 +116,7 @@ export default function AppNav({ currentView, onNavigate, isHidden = false }: Ap
             </nav>
 
             {/* Desktop: persistent side rail */}
-            <nav className="siderail" aria-label="Primary">
+            <nav className="siderail" aria-label={t('nav.main')}>
                 <div
                     style={{
                         display: 'flex',

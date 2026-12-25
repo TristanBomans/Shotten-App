@@ -3,6 +3,7 @@
 import { Goal, Sparkles } from 'lucide-react';
 import { hapticPatterns } from '@/lib/haptic';
 import { formatGoalsPerMatch, type PlayerGoalStats } from '@/lib/goals';
+import { useLanguage } from '@/lib/i18n';
 import { ListSection, Row } from '../ui/ListSection';
 
 interface PlayerGoalsSectionProps {
@@ -13,19 +14,20 @@ interface PlayerGoalsSectionProps {
 
 /** Goals block on the player detail page (LZV-linked players only). */
 export function PlayerGoalsSection({ playerName, goals, showAssists }: PlayerGoalsSectionProps) {
+    const { t } = useLanguage();
     if (!goals?.link) return null;
 
     const cells: [string, string][] = [
-        ['Goals', String(goals.goals)],
-        ...(showAssists ? [['Assists', String(goals.assists)] as [string, string]] : []),
-        ['Per match', formatGoalsPerMatch(goals.goalsPerMatch)],
-        ['Played', String(goals.gamesPlayed)],
+        [t('st.goals'), String(goals.goals)],
+        ...(showAssists ? [[t('pd.assists'), String(goals.assists)] as [string, string]] : []),
+        [t('pd.perMatch'), formatGoalsPerMatch(goals.goalsPerMatch)],
+        [t('pd.played'), String(goals.gamesPlayed)],
     ];
 
     return (
         <ListSection
-            label="Goals"
-            footer={goals.lzvName && goals.lzvName !== playerName ? `As ${goals.lzvName} on lzvcup.be` : undefined}
+            label={t('st.goals')}
+            footer={goals.lzvName && goals.lzvName !== playerName ? t('pd.lzvName', { name: goals.lzvName }) : undefined}
         >
             <div
                 className="row row-static"
@@ -54,10 +56,11 @@ export function PlayerGoalsSection({ playerName, goals, showAssists }: PlayerGoa
 
 /** Goals/assists in one match, shown next to the attendance status. */
 export function MatchGoalsBadge({ goals, assists, showAssists }: { goals: number; assists: number; showAssists: boolean }) {
+    const { t } = useLanguage();
     if (goals === 0 && (!showAssists || assists === 0)) return null;
     const label = [
-        goals > 0 ? `${goals} ${goals === 1 ? 'goal' : 'goals'}` : null,
-        showAssists && assists > 0 ? `${assists} ${assists === 1 ? 'assist' : 'assists'}` : null,
+        goals > 0 ? t('st.goalCount', { count: goals }) : null,
+        showAssists && assists > 0 ? t('st.assistCount', { count: assists }) : null,
     ].filter(Boolean).join(', ');
     return (
         <span
@@ -73,7 +76,7 @@ export function MatchGoalsBadge({ goals, assists, showAssists }: { goals: number
             )}
             {showAssists && assists > 0 && (
                 <span style={{ color: 'var(--text-3)', fontWeight: 500, marginLeft: goals > 0 ? 4 : 0 }}>
-                    +{assists}a
+                    +{assists}{t('tm.a')}
                 </span>
             )}
         </span>
@@ -81,13 +84,14 @@ export function MatchGoalsBadge({ goals, assists, showAssists }: { goals: number
 }
 
 export function WrappedEntrySection({ onOpen }: { onOpen?: () => void }) {
+    const { t } = useLanguage();
     if (!onOpen) return null;
     return (
         <ListSection>
             <Row
                 icon={<Sparkles size={16} />}
                 title="Season Wrapped"
-                subtitle="This season on one shareable card"
+                subtitle={t('wr.playerEntry')}
                 chevron
                 onClick={() => {
                     hapticPatterns.tap();

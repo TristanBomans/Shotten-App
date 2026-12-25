@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { hapticPatterns } from '@/lib/haptic';
+import { useLanguage } from '@/lib/i18n';
 import { useBackClose } from '@/lib/navHistory';
 
 interface UnlockDialogProps {
@@ -12,6 +13,7 @@ interface UnlockDialogProps {
 }
 
 export default function UnlockDialog({ open, onConfirm, onCancel }: UnlockDialogProps) {
+    const { t } = useLanguage();
     useBackClose(open, onCancel);
     if (typeof document === 'undefined') return null;
 
@@ -35,7 +37,7 @@ export default function UnlockDialog({ open, onConfirm, onCancel }: UnlockDialog
                         className="dialog"
                         role="alertdialog"
                         aria-modal="true"
-                        aria-label="Hidden admin features"
+                        aria-label={t('ua.title')}
                         initial={{ opacity: 0, scale: 0.96 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.96 }}
@@ -43,10 +45,10 @@ export default function UnlockDialog({ open, onConfirm, onCancel }: UnlockDialog
                         style={{ zIndex: 10031, textAlign: 'center' }}
                     >
                         <h2 style={{ fontSize: 'var(--fs-base)', fontWeight: 600, marginBottom: 6 }}>
-                            Hidden Admin Features
+                            {t('ua.title')}
                         </h2>
                         <p className="t-body" style={{ marginBottom: 18 }}>
-                            Want to unlock the secret feature?
+                            {t('ua.body')}
                         </p>
                         <div style={{ display: 'flex', gap: 10 }}>
                             <button
@@ -57,14 +59,14 @@ export default function UnlockDialog({ open, onConfirm, onCancel }: UnlockDialog
                                     onCancel();
                                 }}
                             >
-                                No
+                                {t('c.no')}
                             </button>
                             <button
                                 className="btn btn-primary press"
                                 style={{ flex: 1 }}
                                 onClick={onConfirm}
                             >
-                                Yes
+                                {t('c.yes')}
                             </button>
                         </div>
                     </motion.div>

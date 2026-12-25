@@ -106,24 +106,24 @@ export function formatAbsenceRange(startDate: string, endDate: string, now: numb
 
 export type AbsenceValidation =
     | { ok: true; value: { startDate: string; endDate: string; note: string | null } }
-    | { ok: false; error: string };
+    | { ok: false; error: string; /** Message key for the form. */ errorKey: string };
 
 export function validateAbsenceInput(body: unknown, today: string = todayKey()): AbsenceValidation {
     const input = (body ?? {}) as Record<string, unknown>;
     const { startDate, endDate } = input;
     if (!isValidDayKey(startDate) || !isValidDayKey(endDate)) {
-        return { ok: false, error: 'Pick a start and end date' };
+        return { ok: false, error: 'Pick a start and end date', errorKey: 'aw.errPick' };
     }
-    if (endDate < startDate) return { ok: false, error: 'The end date is before the start date' };
-    if (endDate < today) return { ok: false, error: 'This period is already over' };
+    if (endDate < startDate) return { ok: false, error: 'The end date is before the start date', errorKey: 'aw.errOrder' };
+    if (endDate < today) return { ok: false, error: 'This period is already over', errorKey: 'aw.errOver' };
     if (daysInclusive(startDate, endDate) > ABSENCE_MAX_DAYS) {
-        return { ok: false, error: 'Keep it under a year' };
+        return { ok: false, error: 'Keep it under a year', errorKey: 'aw.errLong' };
     }
     const rawNote = input.note;
-    if (rawNote != null && typeof rawNote !== 'string') return { ok: false, error: 'Invalid note' };
+    if (rawNote != null && typeof rawNote !== 'string') return { ok: false, error: 'Invalid note', errorKey: 'aw.errNote' };
     const note = rawNote?.trim() || null;
     if (note && note.length > ABSENCE_NOTE_MAX) {
-        return { ok: false, error: `Keep the note under ${ABSENCE_NOTE_MAX} characters` };
+        return { ok: false, error: `Keep the note under ${ABSENCE_NOTE_MAX} characters`, errorKey: 'aw.errNote' };
     }
     return { ok: true, value: { startDate, endDate, note } };
 }

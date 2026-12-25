@@ -57,7 +57,8 @@ export default function AbsencesPage({ open, onClose, playerId }: AbsencesPagePr
                 setLoadError(null);
             })
             .catch((error: unknown) => {
-                setLoadError(error instanceof Error ? error.message : translate('aw.loadFailed'));
+                console.warn('Failed to load away periods:', error);
+                setLoadError(translate('aw.loadFailed'));
             })
             .finally(() => setLoading(false)),
         [playerId]
@@ -240,7 +241,7 @@ function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSave
 
     const handleSave = async () => {
         if (!validation.ok) {
-            setError(validation.error);
+            setError(t(validation.errorKey, { max: ABSENCE_NOTE_MAX }));
             return;
         }
         hapticPatterns.tap();
@@ -257,7 +258,8 @@ function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSave
             );
         } catch (e) {
             hapticPatterns.error();
-            setError(e instanceof Error ? e.message : t('aw.saveFailed'));
+            console.warn('Failed to save the away period:', e);
+            setError(t('aw.saveFailed'));
             setSaving(false);
         }
     };
@@ -277,7 +279,8 @@ function AbsenceForm({ open, draft, playerId, matches, absences, onClose, onSave
             );
         } catch (e) {
             hapticPatterns.error();
-            setError(e instanceof Error ? e.message : t('aw.removeFailed'));
+            console.warn('Failed to remove the away period:', e);
+            setError(t('aw.removeFailed'));
             setConfirmRemove(false);
             setSaving(false);
         }

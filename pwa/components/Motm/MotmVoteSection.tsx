@@ -70,7 +70,8 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
             hapticPatterns.success();
         } catch (e) {
             setVotes(previous);
-            setError(e instanceof Error ? e.message : t('mm.saveFailed'));
+            console.warn('Failed to save the vote:', e);
+            setError(t('mm.saveFailed'));
             hapticPatterns.error();
         } finally {
             setSaving(null);
@@ -148,7 +149,7 @@ export default function MotmVoteSection({ match, roster, currentPlayerId }: Motm
                                 whiteSpace: 'nowrap',
                             }}
                         >
-                            {winners.map(id => nameById.get(id) ?? 'Unknown').join(' & ')}
+                            {winners.map(id => nameById.get(id) ?? t('c.unknown')).join(' & ')}
                         </span>
                     </span>
                     <span className="t-num" style={{ fontSize: 'var(--fs-2xs)', color: 'var(--text-2)', flexShrink: 0 }}>

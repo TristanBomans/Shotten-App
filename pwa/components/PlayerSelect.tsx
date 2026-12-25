@@ -57,7 +57,8 @@ export default function PlayerSelect({ onSelect }: PlayerSelectProps) {
             const player = await createPlayer(name, newPlayerTeamIds);
             onSelect(player.id);
         } catch (e) {
-            setCreateError(e instanceof Error ? e.message : t('ps.createFailed'));
+            console.warn('Failed to create the player:', e);
+            setCreateError(t('ps.createFailed'));
             setCreating(false);
         }
     };

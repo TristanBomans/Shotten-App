@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react';
+
 export interface RosterPlayer {
     id: number;
     name: string;
@@ -11,6 +13,7 @@ export interface RosterPlayer {
 
 export interface StatusGroup {
     title: string;
+    icon: LucideIcon;
     /** Explains the group, under its title. */
     hint?: string;
     /** Small text button next to the title. */
